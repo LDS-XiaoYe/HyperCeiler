@@ -25,6 +25,7 @@ val gitVersionCode: Int by lazy { 5 + gitCommitCount }
 
 fun runGitCommand(vararg args: String): String? = runCatching {
     ProcessBuilder(listOf("git") + args)
+        .directory(rootProject.projectDir)
         .redirectErrorStream(true)
         .start()
         .let { process ->
@@ -108,6 +109,9 @@ android {
     }
 
     val properties: Properties? = loadPropertiesFromFile("signing.properties")
+    // The OS4 CI build job has no signing credentials. A separate job signs
+    // the resulting APK; other release/debug channels retain their behavior.
+    val ciUnsignedRelease = providers.gradleProperty("ciUnsignedRelease").orNull == "true"
     fun getString(propertyName: String, environmentName: String, prompt: String): String =
         properties?.getProperty(propertyName)
             ?: System.getenv(environmentName)
@@ -150,7 +154,11 @@ android {
 
         release {
             applyBase()
-            configSigning()
+            if (ciUnsignedRelease) {
+                signingConfig = null
+            } else {
+                configSigning()
+            }
             buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
             versionNameSuffix = "-$dateSuffix"
         }

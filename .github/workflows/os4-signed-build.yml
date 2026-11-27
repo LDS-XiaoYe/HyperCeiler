@@ -1,0 +1,149 @@
+name: OS4 Signed APK
+
+on:
+  push:
+    branches: [os4-personal]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/os4-personal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out OS4 source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          submodules: true
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@7ca78c16c887dc6c5f36fd6d0cb0f5c23d940e69 # v6
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: >-
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "platforms;android-37.0" "build-tools;37.0.0"
+          "ndk;28.2.13676358" "cmake;3.22.1"
+
+      - name: Build and check unsigned release
+        shell: bash
+        env:
+          GIT_ACTOR: ${{ secrets.GIT_ACTOR }}
+          GIT_TOKEN: ${{ secrets.GIT_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${GIT_ACTOR:?Configure the GitHub Packages username (GIT_ACTOR)}"
+          : "${GIT_TOKEN:?Configure a GitHub Packages read token (GIT_TOKEN)}"
+          ./gradlew :app:assembleRelease -PciUnsignedRelease=true --console=plain
+
+          mapfile -d '' -t apks < <(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print0)
+          [[ ${#apks[@]} == 1 ]] || { echo 'Expected one release APK' >&2; exit 1; }
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          expected=$((5 + $(git rev-list --count HEAD)))
+          badging="$("$tools/aapt2" dump badging "${apks[0]}")"
+          grep -Fq "package: name='com.sevtinge.hyperceiler' versionCode='$expected'" <<< "$badging"
+          if "$tools/apksigner" verify "${apks[0]}" >/dev/null 2>&1; then
+            echo 'The build job must not emit a signed APK' >&2
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/os4-input"
+          cp -- "${apks[0]}" "$RUNNER_TEMP/os4-input/HyperCeiler-unsigned.apk"
+
+      - name: Transfer unsigned APK to signing job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: os4-unsigned
+          path: ${{ runner.temp }}/os4-input/HyperCeiler-unsigned.apk
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
+  sign:
+    if: github.ref == 'refs/heads/os4-personal'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: os4-signing
+    permissions: {}
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Install Android signing tools
+        shell: bash
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"'
+
+      - name: Download unsigned APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: os4-unsigned
+          path: ${{ runner.temp }}/os4-input
+
+      - name: Sign and verify certificate
+        shell: bash
+        env:
+          OS4_SIGNING_KEY: ${{ secrets.OS4_SIGNING_KEY }}
+          OS4_STORE_PASSWORD: ${{ secrets.OS4_STORE_PASSWORD }}
+          OS4_KEY_ALIAS: ${{ secrets.OS4_KEY_ALIAS }}
+          OS4_KEY_PASSWORD: ${{ secrets.OS4_KEY_PASSWORD }}
+          OS4_CERT_SHA256: ${{ vars.OS4_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          : "${OS4_SIGNING_KEY:?Missing OS4_SIGNING_KEY}"
+          : "${OS4_STORE_PASSWORD:?Missing OS4_STORE_PASSWORD}"
+          : "${OS4_KEY_ALIAS:?Missing OS4_KEY_ALIAS}"
+          : "${OS4_KEY_PASSWORD:?Missing OS4_KEY_PASSWORD}"
+          : "${OS4_CERT_SHA256:?Set the expected certificate SHA-256 variable}"
+          expected="$(printf '%s' "$OS4_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || { echo 'Invalid OS4_CERT_SHA256' >&2; exit 1; }
+
+          umask 077
+          keydir="$(mktemp -d "$RUNNER_TEMP/os4-key.XXXXXXXX")"
+          trap 'rm -f -- "$keydir/keystore"; rmdir -- "$keydir"' EXIT
+          printf '%s' "$OS4_SIGNING_KEY" | base64 --decode > "$keydir/keystore"
+          unset OS4_SIGNING_KEY
+
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          input="$RUNNER_TEMP/os4-input/HyperCeiler-unsigned.apk"
+          output="$RUNNER_TEMP/os4-signed/HyperCeiler-OS4.apk"
+          mkdir -p "$(dirname "$output")"
+          "$tools/apksigner" sign --ks "$keydir/keystore" --ks-key-alias "$OS4_KEY_ALIAS" \
+            --ks-pass env:OS4_STORE_PASSWORD --key-pass env:OS4_KEY_PASSWORD \
+            --v4-signing-enabled false --out "$output" "$input"
+          unset OS4_STORE_PASSWORD OS4_KEY_PASSWORD
+          certs="$("$tools/apksigner" verify --verbose --print-certs "$output")"
+          actual="$(sed -nE 's/^.*certificate SHA-256 digest: ([0-9a-fA-F]{64})$/\1/p' <<< "$certs" | tr '[:upper:]' '[:lower:]' | sort -u)"
+          if [[ "$actual" != "$expected" ]]; then
+            echo 'APK signing certificate does not match OS4_CERT_SHA256' >&2
+            exit 1
+          fi
+          {
+            echo '### OS4 APK signature verified'
+            printf 'Certificate SHA-256: `%s`\n\n' "$actual"
+            echo '```text'
+            sha256sum "$output"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload verified signed APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: HyperCeiler-OS4-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/os4-signed/HyperCeiler-OS4.apk
+          if-no-files-found: error
+          retention-days: 30
