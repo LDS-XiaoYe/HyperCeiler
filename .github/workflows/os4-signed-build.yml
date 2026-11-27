@@ -100,14 +100,12 @@ jobs:
           OS4_SIGNING_KEY: ${{ secrets.OS4_SIGNING_KEY }}
           OS4_STORE_PASSWORD: ${{ secrets.OS4_STORE_PASSWORD }}
           OS4_KEY_ALIAS: ${{ secrets.OS4_KEY_ALIAS }}
-          OS4_KEY_PASSWORD: ${{ secrets.OS4_KEY_PASSWORD }}
           OS4_CERT_SHA256: ${{ vars.OS4_CERT_SHA256 }}
         run: |
           set -euo pipefail
           : "${OS4_SIGNING_KEY:?Missing OS4_SIGNING_KEY}"
           : "${OS4_STORE_PASSWORD:?Missing OS4_STORE_PASSWORD}"
           : "${OS4_KEY_ALIAS:?Missing OS4_KEY_ALIAS}"
-          : "${OS4_KEY_PASSWORD:?Missing OS4_KEY_PASSWORD}"
           : "${OS4_CERT_SHA256:?Set the expected certificate SHA-256 variable}"
           expected="$(printf '%s' "$OS4_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || { echo 'Invalid OS4_CERT_SHA256' >&2; exit 1; }
@@ -122,10 +120,11 @@ jobs:
           input="$RUNNER_TEMP/os4-input/HyperCeiler-unsigned.apk"
           output="$RUNNER_TEMP/os4-signed/HyperCeiler-OS4.apk"
           mkdir -p "$(dirname "$output")"
-          "$tools/apksigner" sign --ks "$keydir/keystore" --ks-key-alias "$OS4_KEY_ALIAS" \
-            --ks-pass env:OS4_STORE_PASSWORD --key-pass env:OS4_KEY_PASSWORD \
+          # Our PKCS#12 uses the same password for the store and private key.
+          "$tools/apksigner" sign --ks "$keydir/keystore" --ks-type PKCS12 --ks-key-alias "$OS4_KEY_ALIAS" \
+            --ks-pass env:OS4_STORE_PASSWORD --key-pass env:OS4_STORE_PASSWORD \
             --v4-signing-enabled false --out "$output" "$input"
-          unset OS4_STORE_PASSWORD OS4_KEY_PASSWORD
+          unset OS4_STORE_PASSWORD
           certs="$("$tools/apksigner" verify --verbose --print-certs "$output")"
           actual="$(sed -nE 's/^.*certificate SHA-256 digest: ([0-9a-fA-F]{64})$/\1/p' <<< "$certs" | tr '[:upper:]' '[:lower:]' | sort -u)"
           if [[ "$actual" != "$expected" ]]; then
