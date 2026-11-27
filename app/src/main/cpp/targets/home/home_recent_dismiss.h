@@ -82,9 +82,9 @@ inline constexpr uint32_t appearance[]={
     0x3c9f0de0u,0x942752cbu,0xaa0003e3u,0x3cc105e0u,0x17ffffaeu,
 };
 }
-template<size_t N> bool matches(const Function& f,const uint32_t (&shape)[N]) {
-    if(f.words.size()!=N)return false;
-    for(size_t i=0;i<N;++i){
+inline bool matches(const Function& f,std::span<const uint32_t> shape) {
+    if(f.words.size()!=shape.size())return false;
+    for(size_t i=0;i<shape.size();++i){
         const auto w=shape[i];
         // Short intra-function branch offsets still express this local CFG and stay
         // compared verbatim. A long B/BL tail (observed: the impact wrapper's return

@@ -66,7 +66,7 @@ inline bool desktop_icon_sites(const home_dynamic::Body& b,uint32_t va,uint32_t 
 
 struct IconMixinSites {uint32_t normal=0,dock=0;int32_t value=0;};
 inline bool icon_mixin_sites(const home_dynamic::Body& b,uint32_t va,uint32_t rx,
-    int32_t grid,int32_t size,IconMixinSites& out) {
+    int32_t grid,int32_t size,IconMixinSites& out,uint32_t dock_scalar=0) {
     using namespace home_dynamic;IconMixinSites next;unsigned normal=0,dock=0;
     if(b.size()<8||b[0]!=0xa9bf79fdu||b[1]!=0xaa0f03fdu)return false;
     for(size_t i=0;i+8<b.size();++i){uint32_t targetVa=0;
@@ -76,6 +76,7 @@ inline bool icon_mixin_sites(const home_dynamic::Body& b,uint32_t va,uint32_t rx
             start=i+2;next.value=imm9(b[i+1]);}
         else if(ldw(b[i+1],0,1)&&imm9(b[i+1])==grid&&b[i+2]==0x8b1c8021u
           &&ldd(b[i+3],1,0)&&imm9(b[i+3])==size)start=i+4;
+        else if(targetVa==dock_scalar)start=i+1; // verified D0-returning getter
         if(!start||start+4>b.size()||b[start]!=0xa9460740u||b[start+1]!=0x91004000u
           ||b[start+2]!=0xeb00003fu||(b[start+3]&0xff00001fu)!=0x54000009u)continue;
         if(targetVa==rx){++normal;next.normal=uint32_t(start*4);}else{++dock;next.dock=uint32_t(start*4);}

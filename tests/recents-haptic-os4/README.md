@@ -1,5 +1,12 @@
 # OS4 recents card vibration
 
+Launcher 8.01.03.308 changes the tracker's absent-start-time arm to zero and
+adds pooled arguments to the dismiss owner's existing hero interruption call.
+The 3308 fixtures cover both changes: tracker grid/list/stack slots stay
+independently admitted, and the accepted upward-dismiss and stock-haptic sites
+remain a two-site bank. The portable script tests both 3308 contracts alongside
+their older fixtures; fixture addresses are not used by production discovery.
+
 The tracker-based notification path is checked by
 `python tests/recents-haptic-os4/verify_tracker_grid.py` (C++20 compiler in `CXX`).
 This portable suite also executes both original 8583/8584 resolver and observation

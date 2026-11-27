@@ -31,6 +31,17 @@ inline std::optional<IconFeature> icon_feature(const Code& code) {
     return out;
 }
 struct MixinFeature {uint32_t va=0,rx=0,config=0;IconMixinSites shape{};};
+inline uint32_t dock_icon_scalar_config(const Code& code,uint32_t va,int32_t grid,int32_t size) {
+    using namespace home_dynamic;
+    Body b;uint32_t config=0;
+    // The separated accessor reads the exact same Dock config fields and
+    // returns an unboxed d0 immediately. Its caller boxes that result.
+    if(!code.prefix(va,9,b)||b[0]!=0xa9bf79fdu||b[1]!=0xaa0f03fdu
+        ||!target(b[2],va+8,config)||!ldw(b[3],0,1)||imm9(b[3])!=grid
+        ||b[4]!=0x8b1c8021u||!ldd(b[5],1,0)||imm9(b[5])!=size
+        ||b[6]!=0xaa1d03efu||b[7]!=0xa8c179fdu||b[8]!=0xd65f03c0u)return 0;
+    return config;
+}
 inline std::vector<MixinFeature> icon_mixins(const Code& code,const IconFeature& icon) {
     using namespace home_dynamic;
     std::vector<MixinFeature> result;
@@ -44,20 +55,25 @@ inline std::vector<MixinFeature> icon_mixins(const Code& code,const IconFeature&
             }
         }
         if(candidates!=1)continue;
-        IconMixinSites shape;
-        if(!icon_mixin_sites(b,f.va,rx,icon.render.grid,icon.render.value,shape))continue;
         // Dock owns another config producer. Decode it from the alternate path
         // and require width/height to share it; it is not the workspace accessor.
-        unsigned dock=0;uint32_t config=0;
+        unsigned dock=0;uint32_t config=0,scalar=0;
         for(size_t i=0;i+4<b.size();++i) {
             uint32_t to=0;
-            if(target(b[i],f.va+uint32_t(i*4),to)&&to!=rx
-                &&ldw(b[i+1],0,1)&&imm9(b[i+1])==icon.render.grid
+            if(!target(b[i],f.va+uint32_t(i*4),to)||to==rx)continue;
+            if(ldw(b[i+1],0,1)&&imm9(b[i+1])==icon.render.grid
                 &&b[i+2]==0x8b1c8021u&&ldd(b[i+3],1,0)
                 &&imm9(b[i+3])==icon.render.value){++dock;config=to;}
+            else if(b[i+1]==0xa9460740u&&b[i+2]==0x91004000u&&b[i+3]==0xeb00003fu
+                &&(b[i+4]&0xff00001fu)==0x54000009u) {
+                if(const auto source=dock_icon_scalar_config(code,to,icon.render.grid,icon.render.value)){
+                    ++dock;config=source;scalar=to;
+                }
+            }
         }
-        Body source;
-        if(dock==1&&code.body(config,source)&&frame_size(source))result.push_back({f.va,rx,config,shape});
+        IconMixinSites shape;Body source;
+        if(dock==1&&icon_mixin_sites(b,f.va,rx,icon.render.grid,icon.render.value,shape,scalar)
+            &&code.body(config,source)&&frame_size(source))result.push_back({f.va,rx,config,shape});
     }
     return result;
 }

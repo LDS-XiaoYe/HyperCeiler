@@ -30,9 +30,9 @@ inline uint32_t mask(uint32_t w) {
         ||(w&0xff800000u)==0x92800000u)return 0xffe0001fu;
     return 0xffffffffu;
 }
-template<size_t N> bool matches(const home_dynamic::Body& b,const uint32_t (&shape)[N]) {
-    if(b.size()!=N)return false;
-    for(size_t i=0;i<N;++i)if((b[i]&mask(b[i]))!=shape[i])return false;
+inline bool matches(const home_dynamic::Body& b,std::span<const uint32_t> shape) {
+    if(b.size()!=shape.size())return false;
+    for(size_t i=0;i<shape.size();++i)if((b[i]&mask(b[i]))!=shape[i])return false;
     for(auto w:b)if((w&0x3b200c00u)==0x38000000u){
         const auto off=home_dynamic::imm9(w);const auto base=home_dynamic::rn(w);
         if(base==29){if(!home_dynamic::frame_slot(b,off))return false;}
@@ -270,7 +270,23 @@ inline std::optional<Plan> resolve_tracker_grid(const features::Code& code) {
         return found;
     };
     const auto phone=unique(shapes::phone_tracker),pad=unique(shapes::pad_tracker);
-    const auto begin=unique(shapes::tracker_begin),end=unique(shapes::tracker_end);
+    const auto begin=unique(shapes::tracker_begin);
+    // The absent start-time arm now loads zero rather than Dart's -1
+    // sentinel. Both bodies join the same original tracker cleanup path.
+    // Count matches across both variants so mixed-generation duplicates fail.
+    constexpr auto end_zero=[] {
+        auto shape=std::to_array(shapes::tracker_end);
+        shape[39]=0xd2800002u; // movz x2, #0 (require zero, not any immediate)
+        return shape;
+    }();
+    const features::Function* end=nullptr;
+    for(const auto& f:code.functions()) {
+        if(!shapes::matches(f.words,shapes::tracker_end)
+            &&!(f.words.size()==end_zero.size()&&f.words[39]==end_zero[39]
+                &&shapes::matches(f.words,end_zero)))continue;
+        if(end)return {};
+        end=&f;
+    }
     const auto grid=unique(shapes::grid),item=unique(shapes::item),single=unique(shapes::single);
     const auto producer=unique(shapes::start_producer);
     if(!phone||!pad||!begin||!end||!grid||!item||!single||!producer)return {};

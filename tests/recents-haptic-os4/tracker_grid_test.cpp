@@ -15,6 +15,12 @@ int main(){
     for(unsigned i=0;i<7;++i)if(p->site_mask&(1u<<i))
         assert(r->sites[i]==(i==5?addresses.at(p->sites[i]-31*4)+31*4:addresses.at(p->sites[i])));
     auto ambiguous=fs;ambiguous.insert(ambiguous.end(),moved.begin(),moved.end());assert(!identify(ambiguous));
+#ifdef HC_ZERO_TRACKER_END
+    const auto at=std::find_if(fs.begin(),fs.end(),[&](const auto& f){return f.va==p->end;})-fs.begin();
+    auto wrong_zero=fs;wrong_zero[at].words[39]=0xd2800022u;assert(!identify(wrong_zero));
+    auto mixed=fs;auto old_end=moved[at];old_end.words[39]=0x92800002u;
+    mixed.push_back(std::move(old_end));assert(!identify(mixed));
+#endif
     unsigned mutations=0;
     for(size_t owner=0;owner<fs.size();++owner){
         const auto refused=[&](const Functions& broken){auto result=identify(broken);assert(!result||(p->shared_list&&!result->shared_list&&result->site_mask==0x13));};
