@@ -75,7 +75,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: os4-signing
+    environment: HyperCI
     permissions: {}
     steps:
       - name: Set up Java
