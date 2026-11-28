@@ -299,10 +299,10 @@ void hc_folder_return_width_entry();void hc_folder_return_height_entry();
 void *hc_folder_return_width_original=nullptr,*hc_folder_return_height_original=nullptr;
 uint64_t hc_folder_return_scale_hits=0;
 uint32_t hc_folder_return_scale_enabled=0;
-void hc_infinite_0_entry();void hc_infinite_1_entry();
-void* hc_infinite_originals[2]{};
+void hc_infinite_0_entry();void hc_infinite_1_entry();void hc_infinite_2_entry();
+void* hc_infinite_originals[3]{};
 uint8_t hc_infinite_enabled=0;
-uintptr_t hc_infinite_spring_callers[8]{};
+uintptr_t hc_infinite_spring_callers[2][8]{};
 void hc_dock_position0_entry();void hc_dock_position1_entry();
 void* hc_dock_position_originals[2]{};
 uint32_t hc_dock_position_enabled=0;
@@ -578,7 +578,8 @@ constexpr size_t kReportSlot = kDrawerSearchSlot + 2;
 constexpr size_t kFolderPreviewReturnSlotBase = kReportSlot + 1;
 constexpr size_t kDockPositionSlotBase = kFolderPreviewReturnSlotBase + 3;
 constexpr size_t kInfiniteSlotBase = kDockPositionSlotBase + 2;
-constexpr size_t kCustomTitleDrawerSlot = kInfiniteSlotBase + 2;
+constexpr size_t kInfiniteSlotCount = 3;
+constexpr size_t kCustomTitleDrawerSlot = kInfiniteSlotBase + kInfiniteSlotCount;
 constexpr size_t kShortcutManagementSlot = kCustomTitleDrawerSlot + 1;
 constexpr size_t kRecentsHapticSlotBase = kShortcutManagementSlot + 1;
 constexpr size_t kMediumFolderSlotBase=kRecentsHapticSlotBase+7;
@@ -1569,7 +1570,7 @@ struct RecentRouting {uintptr_t base;home_layout::features::RecentPlan plan;};
 std::shared_ptr<const RecentRouting> g_recent_routing;
 const char* diagnostic_feature(size_t slot) {
     if(slot>=kDockPositionSlotBase&&slot<kDockPositionSlotBase+2)return "底栏图标水平边距";
-    if(slot>=kInfiniteSlotBase&&slot<kInfiniteSlotBase+2)return "桌面无限滚动";
+    if(slot>=kInfiniteSlotBase&&slot<kInfiniteSlotBase+kInfiniteSlotCount)return "桌面无限滚动";
     if(slot==0)return "桌面列数";
     if(slot==1)return "桌面行数";
     if(slot==kConfigCaptureSlot)return "桌面行列配置读取";
@@ -5265,20 +5266,27 @@ bool bind_infinite_scroll() {
     if(!g_dart||!ensure_runtime_features())return declined(1,"executable inventory unavailable");
     if(!g_runtime_features.infinite)return declined(2,"workspace physics/drag/spring graph missing or ambiguous");
     const auto& p=*g_runtime_features.infinite;
-    if(p.spring_returns.empty()||p.spring_returns.size()>8)return declined(3,"spring caller bank exceeds bounded dispatch");
-    std::array<Slot,2> prepared{};
-    const uint32_t targets[]={p.entry,p.spring};
-    void* entries[]={reinterpret_cast<void*>(hc_infinite_0_entry),reinterpret_cast<void*>(hc_infinite_1_entry)};
-    for(unsigned i=0;i<2;++i){auto& slot=prepared[i];
+    if(p.spring_returns.empty()||p.spring_returns.size()>8||p.wrapped_spring_returns.size()>8
+        ||((p.wrapped_spring==0)!=p.wrapped_spring_returns.empty()))
+        return declined(3,"invalid spring caller bank");
+    std::array<Slot,kInfiniteSlotCount> prepared{};
+    const uint32_t targets[]={p.entry,p.spring,p.wrapped_spring};
+    void* entries[]={reinterpret_cast<void*>(hc_infinite_0_entry),reinterpret_cast<void*>(hc_infinite_1_entry),
+        reinterpret_cast<void*>(hc_infinite_2_entry)};
+    const unsigned target_count=p.wrapped_spring?kInfiniteSlotCount:2;
+    for(unsigned i=0;i<target_count;++i){auto& slot=prepared[i];
         if(!bind_dart_target(targets[i],slot.address,slot.source,slot.original_words))return declined(4,"entry could not be bound");
         for(auto word:slot.original_words)if((word&0xfc000000u)==0x94000000u)return declined(5,"displaced managed call");
         slot.replacement=entries[i];slot.original=&hc_infinite_originals[i];
     }
     g_infinite_routing={g_dart->load_base,p};
-    for(unsigned i=0;i<8;++i)hc_infinite_spring_callers[i]=i<p.spring_returns.size()?g_dart->load_base+p.spring_returns[i]:0;
-    for(unsigned i=0;i<2;++i)g_slots[kInfiniteSlotBase+i]=prepared[i];
+    for(unsigned bank=0;bank<2;++bank) {
+        const auto& returns=bank?p.wrapped_spring_returns:p.spring_returns;
+        for(unsigned i=0;i<8;++i)hc_infinite_spring_callers[bank][i]=i<returns.size()?g_dart->load_base+returns[i]:0;
+    }
+    for(unsigned i=0;i<target_count;++i)g_slots[kInfiniteSlotBase+i]=prepared[i];
     g_infinite_bind_failure.store(0,std::memory_order_relaxed);
-    __android_log_print(ANDROID_LOG_INFO,kTag,"infinite scroll executable graph bound spring_callers=%zu parent_forwarders=%zu drag=%d owner=%d metrics=%d/%d/%d/%d live_root=%d/%d; no private symbols, no native Dart allocation",p.spring_returns.size(),p.forward_returns.size(),p.drag_field,p.drag_owner,p.minimum,p.maximum,p.pixels,p.viewport,p.metrics_frame,p.metrics_field);
+    __android_log_print(ANDROID_LOG_INFO,kTag,"infinite scroll executable graph bound spring_callers=%zu wrapped_spring_callers=%zu parent_forwarders=%zu drag=%d owner=%d metrics=%d/%d/%d/%d live_root=%d/%d; no private symbols, no native Dart allocation",p.spring_returns.size(),p.wrapped_spring_returns.size(),p.forward_returns.size(),p.drag_field,p.drag_owner,p.minimum,p.maximum,p.pixels,p.viewport,p.metrics_frame,p.metrics_field);
     return true;
 }
 
@@ -5435,7 +5443,7 @@ size_t arm_hooks(std::vector<size_t> &order) {
         if(g_slots[i].address&&std::find(order.begin(),order.end(),i)==order.end()){order.push_back(i);++added;}
     for(size_t i=kDockPositionSlotBase;i<kDockPositionSlotBase+2;++i)
         if(g_slots[i].address&&std::find(order.begin(),order.end(),i)==order.end()){order.push_back(i);++added;}
-    for(size_t i=kInfiniteSlotBase;i<kInfiniteSlotBase+2;++i)
+    for(size_t i=kInfiniteSlotBase;i<kInfiniteSlotBase+kInfiniteSlotCount;++i)
         if(g_slots[i].address&&std::find(order.begin(),order.end(),i)==order.end()){order.push_back(i);++added;}
     // Keep transparent observers installed: switches and action assignments are live snapshots.
     for(size_t i : {kWorkspaceDoublePolicySlot,kWorkspaceDoubleCallbackSlot})
@@ -5599,7 +5607,9 @@ static int requested_knob_delta(const home_layout::KnobConfig &config) {
 
 size_t publish_hooks() {
     const bool infinite_ready=nhk::slot_ready(g_slots[kInfiniteSlotBase])&&nhk::slot_ready(g_slots[kInfiniteSlotBase+1])
-        &&hc_infinite_originals[0]&&hc_infinite_originals[1];
+        &&hc_infinite_originals[0]&&hc_infinite_originals[1]
+        &&(!g_infinite_routing.plan.wrapped_spring
+            || (nhk::slot_ready(g_slots[kInfiniteSlotBase+2])&&hc_infinite_originals[2]));
     g_infinite_ready.store(infinite_ready,std::memory_order_release);
     // Once installed, entries clear an old transaction even while disabled.
     // A spring already authorized by its release completes that same snapshot.
@@ -7467,7 +7477,7 @@ extern "C" void hc_report_body(home_layout::recent_render::Registers* saved,unsi
 }
 
 extern "C" void hc_infinite_body(home_layout::recent_render::Registers* saved,unsigned action) {
-    if(!saved||action>1)return;
+    if(!saved||action>=kInfiniteSlotCount)return;
     saved->branch=reinterpret_cast<uintptr_t>(hc_infinite_originals[action]);
     if(!g_infinite_ready.load(std::memory_order_acquire)){
         g_infinite_pending={};return;
@@ -7487,7 +7497,7 @@ extern "C" void hc_infinite_body(home_layout::recent_render::Registers* saved,un
                 ||g_infinite_trace.reason<home_layout::infinite_scroll::ReleaseReason::Scalar)g_infinite_trace=trace;
             g_infinite_trace_lock.clear(std::memory_order_release);
         }
-    }else if(home_layout::infinite_scroll::finish(*saved,g_infinite_pending,g_infinite_routing.plan,g_infinite_routing.base,read)){
+    }else if(home_layout::infinite_scroll::finish(*saved,g_infinite_pending,g_infinite_routing.plan,g_infinite_routing.base,read,action==2)){
         g_infinite_applied.fetch_add(1,std::memory_order_relaxed);
     }
 }
@@ -8015,8 +8025,9 @@ bool adopt_layout_state() {
     g_infinite_requested.store(false,std::memory_order_release);g_infinite_ready.store(false,std::memory_order_release);
     g_infinite_bind_failure.store(0,std::memory_order_relaxed);g_infinite_routing={};g_infinite_pending={};
     g_infinite_hits.store(0,std::memory_order_relaxed);g_infinite_armed.store(0,std::memory_order_relaxed);g_infinite_applied.store(0,std::memory_order_relaxed);
-    hc_infinite_originals[0]=hc_infinite_originals[1]=nullptr;__atomic_store_n(&hc_infinite_enabled,uint8_t{0},__ATOMIC_RELEASE);
-    for(auto& caller:hc_infinite_spring_callers)caller=0;
+    for(auto& original:hc_infinite_originals)original=nullptr;
+    __atomic_store_n(&hc_infinite_enabled,uint8_t{0},__ATOMIC_RELEASE);
+    for(auto& bank:hc_infinite_spring_callers)for(auto& caller:bank)caller=0;
     g_report_requested.store(false,std::memory_order_release);g_report_ready.store(false,std::memory_order_release);
     g_report_bind_failure.store(0,std::memory_order_relaxed);
     g_report_hits.store(0,std::memory_order_relaxed);g_report_applied.store(0,std::memory_order_relaxed);

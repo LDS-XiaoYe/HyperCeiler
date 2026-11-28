@@ -2549,9 +2549,12 @@ hc_\family\()_\index\()_entry:
     add x16, x16, :lo12:hc_infinite_enabled
     ldarb w17, [x16]
     cbz w17, 8f
-    .if \index == 1
+    .if \index != 0
     adrp x16, hc_infinite_spring_callers
     add x16, x16, :lo12:hc_infinite_spring_callers
+    .if \index == 2
+    add x16, x16, #64
+    .endif
     .irp offset,0,8,16,24,32,40,48,56
     ldr x17, [x16, #\offset]
     eor x17, x17, x30
@@ -2681,6 +2684,7 @@ recent_entry 0, customtitle
 recent_entry 1, customtitle
 recent_entry 0, infinite
 recent_entry 1, infinite
+recent_entry 2, infinite
 recent_entry 0
 recent_entry 1
 recent_entry 2
