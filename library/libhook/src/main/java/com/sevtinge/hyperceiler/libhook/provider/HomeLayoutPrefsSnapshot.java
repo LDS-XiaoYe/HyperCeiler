@@ -132,6 +132,8 @@ public final class HomeLayoutPrefsSnapshot {
         for (int i = 0; i < result.length; i++) result[i] = KEYS[i].clone();
         return result;
     }
+    public static final String TITLE_COLOR_OVERRIDE_KEY = "home_title_title_color_enable";
+
     public static Cursor cursor(SharedPreferences prefs) {
         if (prefs == null) return null;
         try { return cursorValues(prefs.getAll()); }
@@ -259,6 +261,8 @@ public final class HomeLayoutPrefsSnapshot {
                 extras.putInt(key,percent instanceof Integer number?Math.max(60,Math.min(140,number)):100);
                 extras.putInt(key+"_enable",Boolean.TRUE.equals(values.get("prefs_key_"+key+"_enable"))?1:0);
             }
+            if (values.get("prefs_key_" + TITLE_COLOR_OVERRIDE_KEY) instanceof Boolean enabled)
+                extras.putInt(TITLE_COLOR_OVERRIDE_KEY, enabled ? 1 : 0);
             result.setExtras(extras);
             String medium="horizontal="+extras.getInt("home_layout_medium_folder_horizontal_scale_enable",0)+"/"
                 +extras.getInt("home_layout_medium_folder_horizontal_scale",100)+" vertical="

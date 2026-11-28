@@ -22,6 +22,9 @@
 
 namespace home_layout {
 
+constexpr int32_t kTitleColorCapability = 1024;
+constexpr int32_t kTitleColorMagic = 0x48435443; // HCTC
+
 /* One knob's requested state, in logical pixels (dp) - the launcher's own unit. */
 struct KnobConfig {
     bool enabled = false;
@@ -95,6 +98,7 @@ struct Config {
     int title_desktop_sp = 12;
     int title_drawer_sp = 12;
     int title_color = -1;
+    bool title_force_white = false;
     bool title_hide_new_install = false;
     bool dock_show_title = false;
     bool drawer_hide_search = false;

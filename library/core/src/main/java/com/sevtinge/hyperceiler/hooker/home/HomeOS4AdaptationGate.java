@@ -23,7 +23,7 @@ public final class HomeOS4AdaptationGate {
 
         "prefs_key_home_title_title_icontitlecustomization_onoff",
         "prefs_key_home_title_title_icontitlecustomization",
-        "prefs_key_home_title_title_new_install", "prefs_key_home_title_title_color",
+        "prefs_key_home_title_title_new_install", "prefs_key_home_title_title_color", "prefs_key_home_title_title_color_enable",
         "prefs_key_home_title_font_size", "prefs_key_home_drawer_title_font_size");
     // Keep the OS4 clear-button implementation and the framework-backed home-mode setting.
     private static final Set<String> ADAPTED_RECENT_KEYS = Set.of(

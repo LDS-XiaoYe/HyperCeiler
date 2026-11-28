@@ -69,7 +69,7 @@ object NativeHomeHooksOS4 {
     private external fun nativeSetBackGesture(height: Int, width: Int)
     private external fun nativeSetDesktopTitleSize(sp: Int): Int
     private external fun nativeSetDrawerTitleSize(sp: Int): Int
-    private external fun nativeSetTitleColor(argb: Int): Int
+    private external fun nativeSetTitleColor(argb: Int, forceWhite: Boolean): Int
 
     /** OS4 title-size injection consumes the physical provider revision, not a stale LSPosed copy. */
     fun setDesktopTitleSize(sp: Int) {
@@ -82,8 +82,8 @@ object NativeHomeHooksOS4 {
             .onFailure { stage("drawer-title-size push failed detail=${describe(it)}") }
     }
 
-    fun setTitleColor(argb: Int) {
-        runCatching { nativeSetTitleColor(argb) }
+    fun setTitleColor(argb: Int, forceWhite: Boolean) {
+        runCatching { nativeSetTitleColor(argb, forceWhite) }
             .onFailure { stage("title-color push failed detail=${describe(it)}") }
     }
 

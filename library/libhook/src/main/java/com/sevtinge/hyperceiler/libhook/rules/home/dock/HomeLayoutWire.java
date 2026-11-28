@@ -3,7 +3,7 @@ package com.sevtinge.hyperceiler.libhook.rules.home.dock;
 
 import android.os.Parcel;
 
-/** The unchanged HCL4 payload shared by the WMS compatibility route and local JNI publisher. */
+/** The HCL4 payload shared by the WMS compatibility route and local JNI publisher. */
 public final class HomeLayoutWire {
     private static String lastMediumDiagnostic;
     private HomeLayoutWire() { }
@@ -70,6 +70,8 @@ public final class HomeLayoutWire {
         long policies = value == null ? 0L : value.policies();
         HomeLayoutNativeEndpointOS4.writeShortcutMenu(reply, policies);
         HomeLayoutNativeEndpointOS4.writeShortcutActions(reply, policies);
+        reply.writeInt(0x48435443); // HCTC: distinguish forced white from the legacy default.
+        reply.writeInt(value != null && value.titleForceWhite() ? 1 : 0);
         String medium=java.util.Arrays.toString(scales);
         if(!medium.equals(lastMediumDiagnostic)) {
             lastMediumDiagnostic=medium;android.util.Log.i("HyperCeiler.HomeConfig","wire scales="+medium);

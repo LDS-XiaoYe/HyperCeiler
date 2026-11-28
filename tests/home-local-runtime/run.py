@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory(prefix='hc-home-local-') as directory:
     actual='namespace home_layout {\n'+re.search(r'constexpr int32_t kLayoutAck = .*?;',source)[0]+'\n'
     actual+=re.search(r'constexpr char kCacheMagic\[4\] = .*?;',source)[0]+'\n'
     actual+=re.search(r'constexpr uint32_t kCacheVersion = .*?;',source)[0]+'\n'
-    actual+=function('void serialize_config(')+'\n'
+    actual+=function('void serialize_config(')+'\n'+function('bool parse_config(')+'\n'
     actual+=function('static bool read_layout_reply(')+'\n'+state+'\n'
     actual+=function('bool query_config(')+'\n'+function('static bool publish_local_reply(const AParcel *parcel')+'\n'+function('bool local_haptic_profile(')+'\n'+function('bool local_dock_config(')+'\n'+function('bool inspect_local_recent_cards(')+'\n'+function('cards::Snapshot local_recent_cards(')+'\n'+function('bool commit_local_recent_cards(')+'\n}\n'
     (out/'actual.h').write_text(actual)

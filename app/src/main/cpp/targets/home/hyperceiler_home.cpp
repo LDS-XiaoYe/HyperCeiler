@@ -45,7 +45,7 @@ void publish_home_back_preferences(int height, int width);
 #endif
 void home_layout_set_desktop_title_size(int sp);
 void home_layout_set_drawer_title_size(int sp);
-void home_layout_set_title_color(int argb);
+void home_layout_set_title_color(int argb, bool force_white);
 // Launcher tweaks runtime (symbol-table / signature located code patches, see targets/home/tweaks).
 namespace home_layout_engine {
 bool HomeLayoutEnginePrimeCachedSymbols();
@@ -516,11 +516,11 @@ Java_com_sevtinge_hyperceiler_libhook_rules_home_other_NativeHomeHooksOS4_native
 
 extern "C" JNIEXPORT jint JNICALL
 Java_com_sevtinge_hyperceiler_libhook_rules_home_other_NativeHomeHooksOS4_nativeSetTitleColor(
-    JNIEnv *, jobject, jint argb) {
+    JNIEnv *, jobject, jint argb, jboolean force_white) {
     if (native_installation_blocked()) return native_status();
     if (is_launcher_process()) {
-        home_layout_set_title_color(argb);
-        if (argb != -1 && g_hook_function != nullptr) {
+        home_layout_set_title_color(argb, force_white == JNI_TRUE);
+        if ((argb != -1 || force_white == JNI_TRUE) && g_hook_function != nullptr) {
             start_home_layout_hooks("title-color", g_hook_function, g_unhook_function);
         }
     }

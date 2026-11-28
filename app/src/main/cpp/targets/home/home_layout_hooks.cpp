@@ -650,7 +650,7 @@ std::atomic_uint64_t g_title_custom_hits{0},g_title_custom_applied{0};
 std::atomic_uint32_t g_title_custom_skip_reasons{0},g_title_custom_skip_reported{0};
 std::atomic_uint32_t g_title_custom_model_cid{0},g_title_custom_package_cid{0};
 std::atomic_uintptr_t g_title_custom_method{0};
-std::atomic_int g_title_color{-1};
+std::atomic_int64_t g_title_color{home_title::kDefaultColor};
 bool g_desktop_title_bound = false;
 bool g_title_color_bound = false;
 bool g_drawer_title_bound = false;
@@ -876,7 +876,8 @@ void sync_title_config(const home_layout::Config &config) {
         std::memory_order_acq_rel);
     const int old_drawer = g_title_drawer_sp.exchange(config.title_drawer_sp,
         std::memory_order_acq_rel);
-    const int old_color = g_title_color.exchange(config.title_color, std::memory_order_acq_rel);
+    const auto color = home_title::title_color_value(config.title_color, config.title_force_white);
+    const auto old_color = g_title_color.exchange(color, std::memory_order_acq_rel);
     __atomic_store_n(&hc_desktop_title_sp, static_cast<uint32_t>(config.title_desktop_sp),
         __ATOMIC_RELEASE);
     __atomic_store_n(&hc_drawer_title_sp, static_cast<uint32_t>(config.title_drawer_sp),
@@ -884,10 +885,10 @@ void sync_title_config(const home_layout::Config &config) {
     __atomic_store_n(&hc_drawer_title_override,
         config.title_drawer_sp != 12 ? 1U : 0U,
         __ATOMIC_RELEASE);
-    __atomic_store_n(&hc_title_color_enabled, config.title_color != -1 ? 1U : 0U,
+    __atomic_store_n(&hc_title_color_enabled, color != home_title::kDefaultColor ? 1U : 0U,
         __ATOMIC_RELEASE);
     if (old_desktop != config.title_desktop_sp || old_drawer != config.title_drawer_sp
-        || old_color != config.title_color) {
+        || old_color != color) {
         __android_log_print(ANDROID_LOG_INFO, kTag, "title snapshot desktop=%d drawer=%d color=%#x",
             config.title_desktop_sp, config.title_drawer_sp, config.title_color);
     }
@@ -3793,7 +3794,7 @@ size_t arm_captures() {
 
 bool bind_title_color() {
     if (g_title_color_bound) return true;
-    if (g_title_color.load(std::memory_order_acquire) == -1 || !g_dart) return false;
+    if (g_title_color.load(std::memory_order_acquire) == home_title::kDefaultColor || !g_dart) return false;
     uint32_t getter=0, size=0, clone=0, builder=0;
     std::vector<uint32_t> code, allocator, nursery_code;
     if (!home_layout_engine::HomeLayoutEngineFindSymbol("ShortcutIconWidget.getTextColor", &getter, &size)
@@ -5943,7 +5944,7 @@ void *worker(void *) {
         && g_dock_title_requested.load(std::memory_order_acquire) != 1
         && g_title_desktop_sp.load(std::memory_order_acquire) == 12
         && g_title_drawer_sp.load(std::memory_order_acquire) == 12
-        && g_title_color.load(std::memory_order_acquire) == -1
+        && g_title_color.load(std::memory_order_acquire) == home_title::kDefaultColor
         && !__atomic_load_n(&hc_title_hide_new_install, __ATOMIC_ACQUIRE)
         && !__atomic_load_n(&hc_title_custom_enabled, __ATOMIC_ACQUIRE)) {
         __android_log_print(ANDROID_LOG_WARN, kTag,
@@ -6030,7 +6031,7 @@ void *worker(void *) {
     if (!kDockEditPolicy && !config.grid_enabled && !any_knob && !top_probe && !any_tweak
         && g_title_desktop_sp.load(std::memory_order_acquire) == 12
         && g_title_drawer_sp.load(std::memory_order_acquire) == 12
-        && g_title_color.load(std::memory_order_acquire) == -1
+        && g_title_color.load(std::memory_order_acquire) == home_title::kDefaultColor
         && !__atomic_load_n(&hc_title_hide_new_install, __ATOMIC_ACQUIRE)
         && !__atomic_load_n(&hc_title_custom_enabled, __ATOMIC_ACQUIRE)) {
         __android_log_print(ANDROID_LOG_INFO, kTag, "layout preferences disabled; no hooks installed");
@@ -6540,7 +6541,7 @@ void *worker(void *) {
                 const bool binding_request_changed=cell_changed||knobs_changed||recent_changed||tweaks_changed
                     ||latest.folder!=config.folder||latest.object_scales!=config.object_scales
                     ||latest.title_desktop_sp!=config.title_desktop_sp||latest.title_drawer_sp!=config.title_drawer_sp
-                    ||latest.title_color!=config.title_color||latest.title_hide_new_install!=config.title_hide_new_install
+                    ||latest.title_color!=config.title_color||latest.title_force_white!=config.title_force_white||latest.title_hide_new_install!=config.title_hide_new_install
                     ||latest.title_custom_labels!=config.title_custom_labels||latest.dock_show_title!=config.dock_show_title
                     ||latest.drawer_hide_search!=config.drawer_hide_search||latest.dock_horizontal!=config.dock_horizontal
                     ||latest.infinite_scroll!=config.infinite_scroll||latest.policies!=config.policies
@@ -7551,8 +7552,8 @@ extern "C" void hc_recent_body(home_layout::recent_render::Registers* saved,unsi
 }
 
 extern "C" uint64_t hc_title_color_clone(uint64_t color, uint64_t thread) {
-    const auto result = home_title::clone_color(color, thread,
-        g_title_color.load(std::memory_order_acquire), g_title_color_layout);
+    const auto argb = g_title_color.load(std::memory_order_acquire);
+    const auto result = home_title::clone_color(color, thread, argb, g_title_color_layout);
     static std::atomic_bool reported{false};
     if (!reported.load(std::memory_order_relaxed)
         && !reported.exchange(true, std::memory_order_relaxed)) {
@@ -7567,7 +7568,7 @@ extern "C" uint64_t hc_title_color_clone(uint64_t color, uint64_t thread) {
             static_cast<unsigned long long>((header >> 12) & 0xfffffU), result != color ? 1 : 0,
             static_cast<unsigned long long>(top & 15),
             static_cast<unsigned long long>(end > top ? end - top : 0),
-            g_title_color.load(std::memory_order_relaxed));
+            static_cast<unsigned>(argb));
     }
     return result;
 }
@@ -8215,9 +8216,10 @@ void home_layout_set_drawer_title_size(int sp) {
         __ATOMIC_RELEASE);
 }
 
-void home_layout_set_title_color(int argb) {
-    g_title_color.store(argb, std::memory_order_release);
-    __atomic_store_n(&hc_title_color_enabled, argb != -1 ? 1U : 0U, __ATOMIC_RELEASE);
+void home_layout_set_title_color(int argb, bool force_white) {
+    const auto color = home_title::title_color_value(argb, force_white);
+    g_title_color.store(color, std::memory_order_release);
+    __atomic_store_n(&hc_title_color_enabled, color != home_title::kDefaultColor ? 1U : 0U, __ATOMIC_RELEASE);
 }
 
 /*

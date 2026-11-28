@@ -234,6 +234,10 @@
             android:summary="@string/home_title_title_new_install_more"
             android:title="@string/home_title_title_new_install" />
 
+        <SwitchPreference
+            android:key="prefs_key_home_title_title_color_enable"
+            android:title="@string/home_title_title_color_enable" />
+
         <ColorPickerPreference
             android:defaultValue="-1"
             android:key="prefs_key_home_title_title_color"

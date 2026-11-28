@@ -179,7 +179,7 @@ public final class HomeLayoutNativeEndpointOS4 {
             value.knobEnabled().clone(), value.knobDeltaDp().clone(), value.tweaks().clone(),
             value.title().clone(), titles, value.widgetAllowMove(), value.folder().clone(),
             value.backGesture().clone(), value.folderAutoClose(), value.objectScales().clone(),
-            value.dockShowTitle(), value.recent().clone(), value.drawerHideSearch(), value.policies(), value.dockHorizontalDelta(), value.infiniteScroll());
+            value.dockShowTitle(), value.recent().clone(), value.drawerHideSearch(), value.policies(), value.dockHorizontalDelta(), value.infiniteScroll(), value.titleForceWhite());
     }
 
     private static CombinedSnapshot unavailableCombined(PublishedSnapshot value) {
@@ -213,6 +213,7 @@ public final class HomeLayoutNativeEndpointOS4 {
             || HomeLayoutPrefsSnapshot.RECENT_ICON_KEY.equals(key)
             || HomeLayoutPrefsSnapshot.RECENT_TEXT_KEY.equals(key)
             || HomeLayoutPrefsSnapshot.INFINITE_KEY.equals(key)
+            || HomeLayoutPrefsSnapshot.TITLE_COLOR_OVERRIDE_KEY.equals(key)
             || HomeLayoutPrefsSnapshot.RECENTS_BAR_KEY.equals(key)
             || HomeLayoutPrefsSnapshot.DOCK_HORIZONTAL_KEY.equals(key)
             || (HomeLayoutPrefsSnapshot.DOCK_HORIZONTAL_KEY + "_enable").equals(key)) return true;
@@ -518,6 +519,9 @@ public final class HomeLayoutNativeEndpointOS4 {
         if (!isProviderSchema(cursor)) return null;
         final android.os.Bundle extras = cursor.getExtras();
         if (extras != null) {
+            final String colorKey = HomeLayoutPrefsSnapshot.TITLE_COLOR_OVERRIDE_KEY;
+            int colorOverride = extras.getInt(colorKey, -1);
+            if (colorOverride == 0 || colorOverride == 1) values.put(colorKey, colorOverride);
             for (String key : new String[] {HomeLayoutPrefsSnapshot.SHORTCUT_MENU_KEY,
                     HomeLayoutPrefsSnapshot.SHARE_APK_KEY, HomeLayoutPrefsSnapshot.FREEFORM_SHORTCUT_KEY}) {
                 if (extras.getInt(key, 0) == 1) values.put(key, 1);
@@ -632,7 +636,16 @@ public final class HomeLayoutNativeEndpointOS4 {
     public record Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
         int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
         boolean widgetAllowMove, int[] folder, int[] backGesture, boolean folderAutoClose, int[] objectScales,
-        boolean dockShowTitle, int[] recent, boolean drawerHideSearch, long policies, int dockHorizontalDelta, boolean infiniteScroll) {
+        boolean dockShowTitle, int[] recent, boolean drawerHideSearch, long policies, int dockHorizontalDelta, boolean infiniteScroll, boolean titleForceWhite) {
+        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
+            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
+            boolean widgetAllowMove, int[] folder, int[] backGesture, boolean folderAutoClose,
+            int[] objectScales, boolean dockShowTitle, int[] recent, boolean drawerHideSearch,
+            long policies, int dockHorizontalDelta, boolean infiniteScroll) {
+            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp, tweaks, title,
+                customTitles, widgetAllowMove, folder, backGesture, folderAutoClose, objectScales,
+                dockShowTitle, recent, drawerHideSearch, policies, dockHorizontalDelta, infiniteScroll, false);
+        }
         public Snapshot { recent = recent == null ? null : recent.clone(); }
         public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
             int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
@@ -985,7 +998,7 @@ public final class HomeLayoutNativeEndpointOS4 {
             if ((read.policies() & ~(3L | SHORTCUT_MENU_POLICY | SHORTCUT_ACTION_POLICIES)) != 0) return denied("unsupported layout policy bits");
             final Snapshot accepted = new Snapshot(ACK, read.gridEnabled(), read.cellX(), read.cellY(),
             read.knobEnabled(), read.knobDeltaDp(), read.tweaks(), read.title(), read.customTitles(),
-            read.widgetAllowMove(), read.folder().clone(), read.backGesture().clone(), read.folderAutoClose(), read.objectScales().clone(), read.dockShowTitle(), read.recent().clone(), read.drawerHideSearch(), read.policies(), read.dockHorizontalDelta(), read.infiniteScroll());
+            read.widgetAllowMove(), read.folder().clone(), read.backGesture().clone(), read.folderAutoClose(), read.objectScales().clone(), read.dockShowTitle(), read.recent().clone(), read.drawerHideSearch(), read.policies(), read.dockHorizontalDelta(), read.infiniteScroll(), read.titleForceWhite());
             final String summary = describe(accepted);
             if (!summary.equals(lastAccepted)) {
                 lastAccepted = summary;
@@ -1070,10 +1083,12 @@ public final class HomeLayoutNativeEndpointOS4 {
         decodeGeometryKnobs(values, enabled, deltas);
         decodeIndicatorMode(values, enabled, deltas);
         final int[] tweaks = decodeTweaks(values);
+        final int color = readInt(values, "home_title_title_color", -1);
+        final boolean overrideColor = readBoolean(values, HomeLayoutPrefsSnapshot.TITLE_COLOR_OVERRIDE_KEY, color != -1);
         final int[] title = {
             readInt(values, "home_title_font_size", 12),
             readInt(values, "home_drawer_title_font_size", 12),
-            readInt(values, "home_title_title_color", -1),
+            overrideColor ? color : -1,
             readBoolean(values, "home_title_title_new_install", false) ? 1 : 0
         };
         for (int index = 0; index < 2; ++index) {
@@ -1093,7 +1108,7 @@ public final class HomeLayoutNativeEndpointOS4 {
                 | (readBoolean(values, HomeLayoutPrefsSnapshot.SHORTCUT_MENU_KEY, false) ? SHORTCUT_MENU_POLICY : 0L)
                 | (readBoolean(values, HomeLayoutPrefsSnapshot.SHARE_APK_KEY, false) ? SHARE_APK_POLICY : 0L)
                 | (readBoolean(values, HomeLayoutPrefsSnapshot.FREEFORM_SHORTCUT_KEY, false) ? FREEFORM_SHORTCUT_POLICY : 0L),
-            readDockHorizontal(values), readBoolean(values, HomeLayoutPrefsSnapshot.INFINITE_KEY, false));
+            readDockHorizontal(values), readBoolean(values, HomeLayoutPrefsSnapshot.INFINITE_KEY, false), overrideColor && color == -1);
     }
 
     private static int readDockHorizontal(java.util.Map<String,Object> values) {
@@ -1166,7 +1181,7 @@ public final class HomeLayoutNativeEndpointOS4 {
     public static final int ENDPOINT_DIAGNOSTICS_MAGIC = 0x48434431;
     public static final int ENDPOINT_DIAGNOSTICS_SCHEMA = 1;
     public static final int ENDPOINT_REVISION = 20261128;
-    public static final int ENDPOINT_CAPABILITIES = 1023;
+    public static final int ENDPOINT_CAPABILITIES = 2047;
 
     public static void writeShortcutMenu(Parcel reply, long policies) {
         reply.writeInt(0x4843534d);

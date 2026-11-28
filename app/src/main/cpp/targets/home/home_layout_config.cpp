@@ -309,7 +309,7 @@ const AIBinder_Class *window_class() {
  * are the minority.
  */
 constexpr char kCacheMagic[4] = {'H', 'C', 'L', 'C'};
-constexpr uint32_t kCacheVersion = 22;
+constexpr uint32_t kCacheVersion = 23;
 // The first launcher layout can run before credential-encrypted storage unlocks.
 // Bootstrap must survive a device reboot, not only a process restart after unlock.
 constexpr const char *kCacheDir = "/data/user_de/0/com.miui.home/files";
@@ -386,6 +386,7 @@ void serialize_config(const Config &config, std::vector<uint8_t> &out) {
     put_u32(kRecentHeaderMagic);put_u32(config.recent.values[RecentConfig::HideIcon]|(config.recent.values[RecentConfig::HideText]<<1));
     put_u32(kMediumScaleMagic);
     for(size_t i=3;i<5;++i){put_u32(config.object_scales[i].enabled);put_u32(config.object_scales[i].percent);}
+    put_u32(config.title_force_white ? 1U : 0U);
 }
 
 bool parse_config(const std::vector<uint8_t> &data, Config &config) {
@@ -394,7 +395,7 @@ bool parse_config(const std::vector<uint8_t> &data, Config &config) {
     uint32_t version = 0;
     std::memcpy(&version, data.data() + 4, 4);
     if (version != 4 && version != 5 && version != 6 && version != 7 && version != 8
-        && version != 9 && version != 10 && version != 11 && version != 12 && version != 13 && version != 14 && version != 15 && version != 16 && version != 17 && version != 18 && version != 19 && version != 20 && version != 21 && version != kCacheVersion)
+        && version != 9 && version != 10 && version != 11 && version != 12 && version != 13 && version != 14 && version != 15 && version != 16 && version != 17 && version != 18 && version != 19 && version != 20 && version != 21 && version != 22 && version != kCacheVersion)
         return false;
     size_t at = 8;
     auto get_u32 = [&]() -> std::optional<uint32_t> {
@@ -515,6 +516,13 @@ bool parse_config(const std::vector<uint8_t> &data, Config &config) {
     if(version>=22&&!read_medium_scales([&](int32_t& word){
         auto next=get_u32();if(!next)return false;word=static_cast<int32_t>(*next);return true;
     },config.object_scales,false))return false;
+    if (version >= 23) {
+        const auto white = get_u32();
+        if (!white || *white > 1U || (*white && config.title_color != -1)) return false;
+        config.title_force_white = *white != 0;
+    } else {
+        config.title_force_white = false;
+    }
     if (version >= 8 && at != data.size()) return false;
     return true;
 }
@@ -704,12 +712,20 @@ static bool read_layout_reply(const AParcel *output, Config &result, bool strict
         valid=has_shortcut_actions;
         if(valid)candidate.policies|=static_cast<uint64_t>(value);
     }
+    bool has_title_color = false;
+    if (valid && (endpoint.capabilities & kTitleColorCapability)) {
+        int32_t magic = 0, white = 0;
+        has_title_color = read_extension(magic) && magic == kTitleColorMagic
+            && read_extension(white) && (white == 0 || (white == 1 && title[2] == -1));
+        valid = has_title_color;
+        if (valid) candidate.title_force_white = white != 0;
+    }
     // Local publications always use this APK's complete payload.
     if(strict&&(count!=HC_LAYOUT_KNOB_COUNT
         ||endpoint_state!=EndpointDiagnosticState::Valid||endpoint.revision!=kEndpointRevision
         ||!has_object_scales||!has_dock_title||!has_recent||!has_drawer||!has_policies
         ||!has_dock_horizontal||!has_infinite_scroll||!has_recent_header||!has_medium_scales
-        ||!has_shortcut_menu||!has_shortcut_actions
+        ||!has_shortcut_menu||!has_shortcut_actions||!has_title_color
         ||AParcel_getDataPosition(output)!=AParcel_getDataSize(output)))valid=false;
     const auto flag = [](int32_t value) { return value == 0 || value == 1; };
     const auto within = [](int32_t value, int32_t lo, int32_t hi) {

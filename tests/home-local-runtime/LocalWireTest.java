@@ -183,6 +183,15 @@ public final class LocalWireTest {
             ContentResolver.failure = failure;
             check(HomeLayoutNativeEndpointOS4.readLocalSnapshot(new Context()) == null);
         }
+        String color = "prefs_key_home_title_title_color";
+        String overrideColor = "prefs_key_" + HomeLayoutPrefsSnapshot.TITLE_COLOR_OVERRIDE_KEY;
+        ContentResolver.failure = "";
+        ContentResolver.values = java.util.Map.of(color, -1, overrideColor, true);
+        write(out, "title-white");
+        ContentResolver.values = java.util.Map.of(color, 0xffff0000);
+        write(out, "title-legacy-red");
+        ContentResolver.values = java.util.Map.of(color, 0xffff0000, overrideColor, false);
+        write(out, "title-override-off");
         var worker = HomeLayoutNativeEndpointOS4.class.getDeclaredField("refresher");
         worker.setAccessible(true);
         check(worker.get(null) == null);

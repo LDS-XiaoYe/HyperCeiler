@@ -72,6 +72,18 @@ public class HomeTitleSettings extends DashboardFragment {
             setPreVisible(mDisableHideTheme, isPad());
         }
 
+        SwitchPreference titleColorOverride = findPreference("prefs_key_home_title_title_color_enable");
+        if (titleColorOverride != null) {
+            titleColorOverride.setVisible(isHyperOSVersion(4f));
+            if (isHyperOSVersion(4f)) {
+                var prefs = getSharedPreferences();
+                if (!prefs.contains(titleColorOverride.getKey())) {
+                    titleColorOverride.setChecked(prefs.getInt("prefs_key_home_title_title_color", -1) != -1);
+                }
+                findPreference("prefs_key_home_title_title_color").setDependency(titleColorOverride.getKey());
+            }
+        }
+
         // Only OS4 uses the native icon scale controls. Keep OS2/OS3 values and UI intact.
         if (isHyperOSVersion(4f)) {
             replaceIconSizeForOS4();

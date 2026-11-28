@@ -2,6 +2,7 @@
 #include "targets/home/home_layout_config.h"
 #include "targets/home/home_endpoint_diagnostics.h"
 #include "targets/home/home_widget_move.h"
+#include "targets/home/home_title_render.h"
 #include "targets/home/home_local_config_protocol.h"
 #include "targets/home/home_local_config_channel.h"
 #include "targets/home/home_local_config_lease.h"
@@ -54,8 +55,75 @@ static AParcel load(const std::string& path) {
     std::ifstream in(path,std::ios::binary);
     assert(in);return {{std::istreambuf_iterator<char>(in),{}}};
 }
+static void test_title_color(const std::string& dir) {
+    using namespace home_layout;
+    using namespace home_title;
+    Config config;
+    auto white = load(dir + "/title-white.bin");
+    auto red = load(dir + "/title-legacy-red.bin");
+    auto off = load(dir + "/title-override-off.bin");
+    assert(read_layout_reply(&white, config, true) && config.title_color == -1 && config.title_force_white);
+    assert(read_layout_reply(&red, config, true) && config.title_color == static_cast<int32_t>(0xffff0000u)
+        && !config.title_force_white);
+    assert(read_layout_reply(&off, config, true) && config.title_color == -1 && !config.title_force_white);
+
+    auto cache_packet = std::vector<uint8_t>{};
+    auto selected = config;
+    selected.title_force_white = true;
+    serialize_config(selected, cache_packet);
+    assert(parse_config(cache_packet, config) && config.title_color == -1 && config.title_force_white);
+    uint32_t old_cache_version = 22;
+    std::memcpy(cache_packet.data() + 4, &old_cache_version, 4);
+    cache_packet.resize(cache_packet.size() - 4);
+    assert(parse_config(cache_packet, config) && config.title_color == -1 && !config.title_force_white);
+
+    // An older WMS publication has neither the capability nor the extension.
+    auto old = red;
+    old.position = 0;
+    old.bytes.resize(old.bytes.size() - 8);
+    for (size_t i = 0; i + 16 <= old.bytes.size(); i += 4) {
+        int32_t word;
+        std::memcpy(&word, old.bytes.data() + i, 4);
+        if (word != kEndpointDiagnosticsMagic) continue;
+        std::memcpy(&word, old.bytes.data() + i + 12, 4);
+        word &= ~kTitleColorCapability;
+        std::memcpy(old.bytes.data() + i + 12, &word, 4);
+        break;
+    }
+    assert(read_layout_reply(&old, config, false) && !config.title_force_white
+        && static_cast<uint32_t>(config.title_color) == 0xffff0000u);
+    old.position = 0;
+    assert(!read_layout_reply(&old, config, true));
+
+    auto corrupt = white;
+    corrupt.position = 0;
+    corrupt.bytes[corrupt.bytes.size() - 4] = 2;
+    assert(!read_layout_reply(&corrupt, config, false));
+
+    alignas(16) uint8_t original[48]{}, nursery[128]{}, thread[128]{};
+    constexpr home_dynamic::ColorLayout layout{0x253d31c, 48, 0x60, 0x68, {7, 15, 23, 31}};
+    const uint64_t header = layout.tag;
+    const uint64_t object = reinterpret_cast<uint64_t>(original) + 1;
+    const uint64_t thread_address = reinterpret_cast<uint64_t>(thread);
+    const uint64_t start = reinterpret_cast<uint64_t>(nursery), end = start + sizeof(nursery);
+    std::memcpy(original, &header, 8);
+    std::memcpy(thread + layout.top, &start, 8);
+    std::memcpy(thread + layout.end, &end, 8);
+    assert(clone_color(object, thread_address, title_color_value(-1, false), layout) == object);
+    assert(clone_color(object, thread_address, title_color_value(-1, true), layout) == start + 1);
+    assert(clone_color(object, thread_address, title_color_value(static_cast<int32_t>(0xffff0000u), false), layout)
+        == start + 49);
+    const double expected[] = {1, 1, 1, 1, 1, 1, 0, 0};
+    for (size_t i = 0; i < 8; i++) {
+        double channel;
+        std::memcpy(&channel, nursery + (i < 4 ? 8 : 56) + (i % 4) * 8, 8);
+        assert(channel == expected[i]);
+    }
+    std::puts("PASS title color: unchanged default, exact opaque white, legacy red, explicit off, old WMS, v22/v23 cache, malformed flag");
+}
 int main(int argc,char** argv) {
     assert(argc==2);
+    test_title_color(argv[1]);
     using namespace home_layout;
     auto enabled=load(std::string(argv[1])+"/enabled.bin");
     auto reset=load(std::string(argv[1])+"/reset.bin");
