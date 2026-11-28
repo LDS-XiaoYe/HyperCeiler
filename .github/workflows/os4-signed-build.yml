@@ -94,15 +94,30 @@ jobs:
           name: os4-unsigned
           path: ${{ runner.temp }}/os4-input
 
+      - name: Read release name from APK manifest
+        id: release_name
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          input="$RUNNER_TEMP/os4-input/HyperCeiler-unsigned.apk"
+          badging="$("$tools/aapt2" dump badging "$input")"
+          version="$(sed -nE "s/^package: name='com[.]sevtinge[.]hyperceiler' versionCode='[0-9]+' versionName='([0-9]+([.][0-9]+){2}-[0-9]{8})'.*$/\1/p" <<< "$badging")"
+          [[ "$version" =~ ^[0-9]+([.][0-9]+){2}-[0-9]{8}$ ]] || { echo 'Unexpected APK release version' >&2; exit 1; }
+          stem="HyperCeiler-${version}-release"
+          printf 'stem=%s\nfilename=%s.apk\n' "$stem" "$stem" >> "$GITHUB_OUTPUT"
+
       - name: Sign and verify certificate
         shell: bash
         env:
+          APK_FILENAME: ${{ steps.release_name.outputs.filename }}
           OS4_SIGNING_KEY: ${{ secrets.OS4_SIGNING_KEY }}
           OS4_STORE_PASSWORD: ${{ secrets.OS4_STORE_PASSWORD }}
           OS4_KEY_ALIAS: ${{ secrets.OS4_KEY_ALIAS }}
           OS4_CERT_SHA256: ${{ vars.OS4_CERT_SHA256 }}
         run: |
           set -euo pipefail
+          : "${APK_FILENAME:?Missing manifest-derived APK filename}"
           : "${OS4_SIGNING_KEY:?Missing OS4_SIGNING_KEY}"
           : "${OS4_STORE_PASSWORD:?Missing OS4_STORE_PASSWORD}"
           : "${OS4_KEY_ALIAS:?Missing OS4_KEY_ALIAS}"
@@ -118,7 +133,7 @@ jobs:
 
           tools="$ANDROID_HOME/build-tools/37.0.0"
           input="$RUNNER_TEMP/os4-input/HyperCeiler-unsigned.apk"
-          output="$RUNNER_TEMP/os4-signed/HyperCeiler-OS4.apk"
+          output="$RUNNER_TEMP/os4-signed/$APK_FILENAME"
           mkdir -p "$(dirname "$output")"
           # Our PKCS#12 uses the same password for the store and private key.
           "$tools/apksigner" sign --ks "$keydir/keystore" --ks-type PKCS12 --ks-key-alias "$OS4_KEY_ALIAS" \
@@ -142,7 +157,8 @@ jobs:
       - name: Upload verified signed APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: HyperCeiler-OS4-${{ github.sha }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/os4-signed/HyperCeiler-OS4.apk
+          name: ${{ steps.release_name.outputs.stem }}
+          path: ${{ runner.temp }}/os4-signed/${{ steps.release_name.outputs.filename }}
           if-no-files-found: error
+          overwrite: true
           retention-days: 30
