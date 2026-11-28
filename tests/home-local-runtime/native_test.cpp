@@ -66,6 +66,9 @@ int main(int argc,char** argv) {
     assert(decoded.object_scales[0].enabled&&decoded.object_scales[0].percent==83);
     assert(decoded.object_scales[1].enabled&&decoded.object_scales[1].percent==121);
     assert(decoded.object_scales[2].enabled&&decoded.object_scales[2].percent==130);
+    assert(decoded.object_scales[3].enabled&&decoded.object_scales[3].percent==112);
+    assert((decoded.policies & (kShortcutMenuPolicy | kShortcutActionPolicies))
+        == (kShortcutMenuPolicy | kShortcutActionPolicies));
     assert(decoded.drawer_hide_search&&decoded.infinite_scroll&&decoded.dock_show_title);
     assert(decoded.title_custom_labels.size()==1);
     // Native reader must preserve both halves of the Java UTF-16 surrogate pair.

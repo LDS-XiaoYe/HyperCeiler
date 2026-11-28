@@ -153,7 +153,7 @@ int main(){
     run(['c++','-std=c++20','-I'+str(ROOT/'app/src/main/cpp'),out/'bootstrap.cpp','-o',out/'bootstrap']);run([out/'bootstrap'])
 entry=(ROOT/'app/src/main/cpp/targets/home/hyperceiler_home.cpp').read_text()
 callback=entry[entry.index('void on_library_loaded('):]
-assert callback.index('prime_home_layout_first_render(')<callback.index('prime_home_layout_knobs(')
+assert callback.index('notify_home_layout_library_loaded()')<callback.index('start_home_layout_hooks("library"')
 worker=hooks[hooks.index('void *worker('):hooks.index('void prime_home_layout_first_render_locked() {')]
 assert worker.index('prime_home_layout_first_render_locked();')<worker.index('std::optional<Located> located')
 binding=function('bool bind_drawer_search()')

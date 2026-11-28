@@ -67,6 +67,9 @@ public final class HomeLayoutWire {
         HomeLayoutNativeEndpointOS4.writeRecentHeader(reply, recent);
         reply.writeInt(0x48434d53);
         for(int i=6;i<10;++i)reply.writeInt(i<scales.length?scales[i]:(i%2==0?0:100));
+        long policies = value == null ? 0L : value.policies();
+        HomeLayoutNativeEndpointOS4.writeShortcutMenu(reply, policies);
+        HomeLayoutNativeEndpointOS4.writeShortcutActions(reply, policies);
         String medium=java.util.Arrays.toString(scales);
         if(!medium.equals(lastMediumDiagnostic)) {
             lastMediumDiagnostic=medium;android.util.Log.i("HyperCeiler.HomeConfig","wire scales="+medium);

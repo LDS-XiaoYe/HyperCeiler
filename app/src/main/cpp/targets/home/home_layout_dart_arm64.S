@@ -2664,6 +2664,11 @@ recent_entry 0, prestart
 recent_entry 0, report
 /* Shortcut list predicate, before entering a managed Dart frame. */
 recent_entry 0, shortcuts
+recent_entry 0, shortcutmenu
+recent_entry 0, shareapk
+recent_entry 0, shareapkclick
+recent_entry 0, freeformshortcut
+recent_entry 0, freeformshortcutclick
 recent_entry 0, recentshaptic
 recent_entry 1, recentshaptic
 recent_entry 2, recentshaptic

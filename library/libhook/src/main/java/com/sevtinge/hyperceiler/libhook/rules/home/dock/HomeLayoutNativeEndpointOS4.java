@@ -38,6 +38,10 @@ public final class HomeLayoutNativeEndpointOS4 {
     public static final int HYOS_SOFT_GLASS = 8;
     public static final int HYOS_DOCK = 16;
     public static final int HYOS_HIDE_REPORT = 32;
+    private static final int HYOS_SHORTCUT_MENU = 64;
+    private static final int HYOS_SHARE_APK = 128;
+    private static final int HYOS_FREEFORM_SHORTCUT = 256;
+    private static final int HYOS_SHORTCUT_ACTIONS = HYOS_SHARE_APK | HYOS_FREEFORM_SHORTCUT;
     /** HCS1 is a fixed 188-byte atomic authorization + layout reply. HCY1/HCL4 stay unchanged. */
     public static final int COMBINED_TRANSACTION_CODE = 0x00484353;
     public static final int COMBINED_ACK = 0x48435331;
@@ -45,6 +49,16 @@ public final class HomeLayoutNativeEndpointOS4 {
     public static final int OBSERVE_TRANSACTION_CODE = 0x00484358;
     private static final int OBSERVE_ACK = 0x48435831;
     private static final String OBSERVER_DESCRIPTOR = "com.sevtinge.hyperceiler.home.ConfigObserver";
+    public static final int COMBINED_BACK_TRANSACTION_CODE = 0x00484342;
+    private static final int COMBINED_BACK_ACK = 0x48435332;
+    public static final int COMBINED_SHORTCUT_TRANSACTION_CODE = 0x00484355;
+    private static final int COMBINED_SHORTCUT_ACK = 0x48435333;
+    public static final int COMBINED_SHORTCUT_ACTIONS_TRANSACTION_CODE = 0x00484341;
+    private static final int COMBINED_SHORTCUT_ACTIONS_ACK = 0x48435334;
+    private static final long SHORTCUT_MENU_POLICY = 4;
+    private static final long SHARE_APK_POLICY = 8;
+    private static final long FREEFORM_SHORTCUT_POLICY = 16;
+    private static final long SHORTCUT_ACTION_POLICIES = SHARE_APK_POLICY | FREEFORM_SHORTCUT_POLICY;
     private static final String DESCRIPTOR = "android.view.IWindowManager";
     // LSPosed's remote preference copy can go stale after an APK or daemon restart.
     // Read the physical settings on startup and invalidation, never to renew an idle lease.
@@ -193,6 +207,9 @@ public final class HomeLayoutNativeEndpointOS4 {
             || key.equals("home_recent_card_close_haptic")
             || HomeLayoutPrefsSnapshot.XIAOHEIZI_KEY.equals(key)
             || HomeLayoutPrefsSnapshot.DISMISS_KEY.equals(key)
+            || HomeLayoutPrefsSnapshot.FREEFORM_SHORTCUT_KEY.equals(key)
+            || HomeLayoutPrefsSnapshot.SHARE_APK_KEY.equals(key)
+            || HomeLayoutPrefsSnapshot.SHORTCUT_MENU_KEY.equals(key)
             || HomeLayoutPrefsSnapshot.RECENT_ICON_KEY.equals(key)
             || HomeLayoutPrefsSnapshot.RECENT_TEXT_KEY.equals(key)
             || HomeLayoutPrefsSnapshot.INFINITE_KEY.equals(key)
@@ -500,6 +517,12 @@ public final class HomeLayoutNativeEndpointOS4 {
         // It must not erase a complete cache, especially while an APK is being replaced.
         if (!isProviderSchema(cursor)) return null;
         final android.os.Bundle extras = cursor.getExtras();
+        if (extras != null) {
+            for (String key : new String[] {HomeLayoutPrefsSnapshot.SHORTCUT_MENU_KEY,
+                    HomeLayoutPrefsSnapshot.SHARE_APK_KEY, HomeLayoutPrefsSnapshot.FREEFORM_SHORTCUT_KEY}) {
+                if (extras.getInt(key, 0) == 1) values.put(key, 1);
+            }
+        }
         if(extras!=null&&extras.getInt("medium_scales_version",0)==1)
             for(String kind:new String[]{"medium_folder_horizontal","medium_folder_vertical"}) {
                 String key="home_layout_"+kind+"_scale";
@@ -739,7 +762,8 @@ public final class HomeLayoutNativeEndpointOS4 {
         ensureRefresher();
         final PublishedSnapshot value = combinedPublished;
         if (leaseDeadline(value, SystemClock.elapsedRealtimeNanos()) == 0) return -1;
-        final int flags = deriveHyosFlags(value.values(), value.reason(), value.framework());
+        final int flags = deriveHyosFlags(value.values(), value.reason(), value.framework())
+            & ~(HYOS_SHORTCUT_MENU | HYOS_SHORTCUT_ACTIONS);
         return combinedPublished == value && !paused ? flags : -1;
     }
 
@@ -779,6 +803,9 @@ public final class HomeLayoutNativeEndpointOS4 {
             if (readInt(values, "home_dock_add_blur", 0) == 1) flags |= HYOS_SOFT_GLASS;
         }
         if (readBoolean(values, "home_title_hide_report_text", false)) flags |= HYOS_HIDE_REPORT;
+        if (readBoolean(values, HomeLayoutPrefsSnapshot.SHORTCUT_MENU_KEY, false)) flags |= HYOS_SHORTCUT_MENU;
+        if (readBoolean(values, HomeLayoutPrefsSnapshot.SHARE_APK_KEY, false)) flags |= HYOS_SHARE_APK;
+        if (readBoolean(values, HomeLayoutPrefsSnapshot.FREEFORM_SHORTCUT_KEY, false)) flags |= HYOS_FREEFORM_SHORTCUT;
         return flags;
     }
 
@@ -867,13 +894,30 @@ public final class HomeLayoutNativeEndpointOS4 {
 
     /** Fixed HCS1 wire, including the canonical zero payload for denied/unavailable replies. */
     public static void writeCombinedReply(Parcel reply, CombinedSnapshot result) {
+        writeCombinedReply(reply, result, false);
+    }
+
+    public static void writeCombinedReply(Parcel reply, CombinedSnapshot result, boolean includeBack) {
+        writeCombinedReply(reply, result, includeBack, false);
+    }
+
+    public static void writeCombinedReply(Parcel reply, CombinedSnapshot result, boolean includeBack, boolean includeShortcut) {
+        writeCombinedReply(reply, result, includeBack, includeShortcut, false);
+    }
+
+    public static void writeCombinedReply(Parcel reply, CombinedSnapshot result, boolean includeBack,
+        boolean includeShortcut, boolean includeShortcutActions) {
         final CombinedSnapshot value = result == null ? unavailableCombined(null) : result;
         final Snapshot layout = value.layout();
         reply.setDataSize(0);
         reply.setDataPosition(0);
-        reply.writeInt(COMBINED_ACK);
+        reply.writeInt(includeShortcutActions ? COMBINED_SHORTCUT_ACTIONS_ACK
+            : includeShortcut ? COMBINED_SHORTCUT_ACK : includeBack ? COMBINED_BACK_ACK : COMBINED_ACK);
         reply.writeInt(value.available());
-        reply.writeInt(value.flags());
+        int flags = value.flags();
+        if (!includeShortcutActions) flags &= ~HYOS_SHORTCUT_ACTIONS;
+        if (!includeShortcut && !includeShortcutActions) flags &= ~HYOS_SHORTCUT_MENU;
+        reply.writeInt(flags);
         reply.writeLong(value.epoch());
         reply.writeLong(value.revision());
         reply.writeLong(value.deadline());
@@ -887,6 +931,11 @@ public final class HomeLayoutNativeEndpointOS4 {
         }
         reply.writeInt(TWEAK_COUNT);
         for (int valuePart : layout.tweaks()) reply.writeInt(valuePart);
+        if (includeBack || includeShortcut || includeShortcutActions) {
+            final boolean authorized = value.available() == 1 && value.flags() != 0;
+            reply.writeInt(authorized ? layout.backGesture()[0] : 0);
+            reply.writeInt(authorized ? layout.backGesture()[1] : 0);
+        }
     }
 
     public Snapshot receive(Parcel data, int flags) {
@@ -933,7 +982,7 @@ public final class HomeLayoutNativeEndpointOS4 {
                 return denied("title size out of range");
             }
             if (read.dockHorizontalDelta() < -20 || read.dockHorizontalDelta() > 80) return denied("dock horizontal margin out of range");
-            if ((read.policies() & ~3L) != 0) return denied("unsupported layout policy bits");
+            if ((read.policies() & ~(3L | SHORTCUT_MENU_POLICY | SHORTCUT_ACTION_POLICIES)) != 0) return denied("unsupported layout policy bits");
             final Snapshot accepted = new Snapshot(ACK, read.gridEnabled(), read.cellX(), read.cellY(),
             read.knobEnabled(), read.knobDeltaDp(), read.tweaks(), read.title(), read.customTitles(),
             read.widgetAllowMove(), read.folder().clone(), read.backGesture().clone(), read.folderAutoClose(), read.objectScales().clone(), read.dockShowTitle(), read.recent().clone(), read.drawerHideSearch(), read.policies(), read.dockHorizontalDelta(), read.infiniteScroll());
@@ -1040,7 +1089,10 @@ public final class HomeLayoutNativeEndpointOS4 {
                 boundedBack(readInt(values, "home_navigation_back_area_width", 100), 100, 400, 100)}, readBoolean(values, "home_folder_auto_close", false), readObjectScales(values),
             readBoolean(values, "home_dock_icon_title", false), readRecent(values), readBoolean(values, "home_drawer_hide_search", false),
             (readBoolean(values, "home_title_hide_report_text", false) ? 1L : 0L)
-                | (readBoolean(values, HomeLayoutPrefsSnapshot.DISMISS_KEY, false) ? 2L : 0L),
+                | (readBoolean(values, HomeLayoutPrefsSnapshot.DISMISS_KEY, false) ? 2L : 0L)
+                | (readBoolean(values, HomeLayoutPrefsSnapshot.SHORTCUT_MENU_KEY, false) ? SHORTCUT_MENU_POLICY : 0L)
+                | (readBoolean(values, HomeLayoutPrefsSnapshot.SHARE_APK_KEY, false) ? SHARE_APK_POLICY : 0L)
+                | (readBoolean(values, HomeLayoutPrefsSnapshot.FREEFORM_SHORTCUT_KEY, false) ? FREEFORM_SHORTCUT_POLICY : 0L),
             readDockHorizontal(values), readBoolean(values, HomeLayoutPrefsSnapshot.INFINITE_KEY, false));
     }
 
@@ -1113,8 +1165,18 @@ public final class HomeLayoutNativeEndpointOS4 {
 
     public static final int ENDPOINT_DIAGNOSTICS_MAGIC = 0x48434431;
     public static final int ENDPOINT_DIAGNOSTICS_SCHEMA = 1;
-    public static final int ENDPOINT_REVISION = 20261114;
-    public static final int ENDPOINT_CAPABILITIES = 255; // includes independent medium-folder scale tail
+    public static final int ENDPOINT_REVISION = 20261128;
+    public static final int ENDPOINT_CAPABILITIES = 1023;
+
+    public static void writeShortcutMenu(Parcel reply, long policies) {
+        reply.writeInt(0x4843534d);
+        reply.writeInt((policies & SHORTCUT_MENU_POLICY) != 0 ? 1 : 0);
+    }
+
+    public static void writeShortcutActions(Parcel reply, long policies) {
+        reply.writeInt(0x48435341);
+        reply.writeInt((int) (policies & SHORTCUT_ACTION_POLICIES));
+    }
 
     public static final int INFINITE_SCROLL_MAGIC = 0x48434957;
     public static void writeInfiniteScroll(Parcel reply, boolean enabled) {
@@ -1127,6 +1189,7 @@ public final class HomeLayoutNativeEndpointOS4 {
     }
     public static final int POLICY_MAGIC = 0x4843504f;
     public static void writePolicies(Parcel reply, long flags) {
+        flags &= ~(SHORTCUT_MENU_POLICY | SHORTCUT_ACTION_POLICIES);
         reply.writeInt(POLICY_MAGIC);reply.writeInt(2);
         reply.writeInt((int) flags);reply.writeInt((int) (flags >>> 32));
     }

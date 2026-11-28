@@ -106,6 +106,11 @@ public final class LocalWireTest {
         values.put("prefs_key_home_layout_big_folder_scale", 121);
         values.put("prefs_key_home_layout_widget_scale_enable", true);
         values.put("prefs_key_home_layout_widget_scale", 130);
+        values.put("prefs_key_home_layout_medium_folder_horizontal_scale_enable", true);
+        values.put("prefs_key_home_layout_medium_folder_horizontal_scale", 112);
+        values.put("prefs_key_" + HomeLayoutPrefsSnapshot.SHORTCUT_MENU_KEY, true);
+        values.put("prefs_key_" + HomeLayoutPrefsSnapshot.SHARE_APK_KEY, true);
+        values.put("prefs_key_" + HomeLayoutPrefsSnapshot.FREEFORM_SHORTCUT_KEY, true);
         values.put("prefs_key_home_title_title_icontitlecustomization_onoff", true);
         values.put("prefs_key_home_title_title_icontitlecustomization", Set.of("pkg.name฿本地😀标题฿fixture"));
         values.put("prefs_key_home_drawer_hide_search", true);

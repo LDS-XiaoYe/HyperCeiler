@@ -379,7 +379,8 @@ void serialize_config(const Config &config, std::vector<uint8_t> &out) {
     put_u32(kRecentMagic); put_u32(kRecentWireCount);
     for(int i=0;i<kRecentWireCount;++i)put_u32(config.recent.values[i]);
     put_u32(kDrawerMagic);put_u32(config.drawer_hide_search);
-    put_u32(kPolicyMagic);put_u32(2);put_u32(uint32_t(config.policies));put_u32(uint32_t(config.policies>>32));
+    const auto cached_policies = config.policies & kSupportedPolicies;
+    put_u32(kPolicyMagic);put_u32(2);put_u32(uint32_t(cached_policies));put_u32(uint32_t(cached_policies>>32));
     put_u32(kDockHorizontalMagic);put_u32(1);put_u32(uint32_t(config.dock_horizontal));
     put_u32(kInfiniteScrollMagic);put_u32(config.infinite_scroll?1:0);
     put_u32(kRecentHeaderMagic);put_u32(config.recent.values[RecentConfig::HideIcon]|(config.recent.values[RecentConfig::HideText]<<1));
@@ -678,17 +679,38 @@ static bool read_layout_reply(const AParcel *output, Config &result, bool strict
     if(valid&&has_infinite_scroll)valid=read_recent_header([&](int32_t& word){
         return AParcel_readInt32(output,&word)==STATUS_OK;
     },candidate.recent,true,&has_recent_header);
-    bool has_medium_scales=false;
-    if(valid&&has_recent_header)valid=read_medium_scales([&](int32_t& word){
-        return AParcel_readInt32(output,&word)==STATUS_OK;
-    },candidate.object_scales,true,&has_medium_scales);
-    // Local publications always use this APK's complete payload. Optional old-WMS tails
-    // remain supported only by the compatibility reader, never by the JNI boundary.
-    if (strict && (count != HC_LAYOUT_KNOB_COUNT
-        || endpoint_state != EndpointDiagnosticState::Valid || endpoint.revision != kEndpointRevision
-        || !has_object_scales || !has_dock_title || !has_recent || !has_drawer || !has_policies
-        || !has_dock_horizontal || !has_infinite_scroll || !has_recent_header || !has_medium_scales
-        || AParcel_getDataPosition(output) != AParcel_getDataSize(output))) valid = false;
+    // 128 was the shortcut bit in the upstream October endpoint. Our
+    // November endpoint used it for medium-folder scales. Keep the local
+    // meaning; the merged shortcut menu has its own bit.
+    const bool medium_capable = endpoint.revision >= 20261114
+        && (endpoint.capabilities & kMediumFolderCapability);
+    const bool menu_capable = (endpoint.capabilities & kShortcutMenuCapability)
+        || (endpoint.revision < 20261114 && (endpoint.capabilities & 128));
+    bool has_medium_scales=false,has_shortcut_menu=false,has_shortcut_actions=false;
+    auto read_extension = [&](int32_t& word){return AParcel_readInt32(output,&word)==STATUS_OK;};
+    if(valid&&has_recent_header&&medium_capable)
+        valid=read_medium_scales(read_extension,candidate.object_scales,false,&has_medium_scales);
+    if(valid&&has_recent_header&&menu_capable) {
+        int32_t magic=0,value=0;
+        has_shortcut_menu=read_extension(magic)&&magic==kShortcutMenuMagic
+            &&read_extension(value)&&(value==0||value==1);
+        valid=has_shortcut_menu;
+        if(has_shortcut_menu&&value)candidate.policies|=kShortcutMenuPolicy;
+    }
+    if(valid&&has_shortcut_menu&&(endpoint.capabilities & kShortcutActionsCapability)) {
+        int32_t magic=0,value=0;
+        has_shortcut_actions=read_extension(magic)&&magic==kShortcutActionsMagic
+            &&read_extension(value)&&value>=0&&!(static_cast<uint64_t>(value)&~kShortcutActionPolicies);
+        valid=has_shortcut_actions;
+        if(valid)candidate.policies|=static_cast<uint64_t>(value);
+    }
+    // Local publications always use this APK's complete payload.
+    if(strict&&(count!=HC_LAYOUT_KNOB_COUNT
+        ||endpoint_state!=EndpointDiagnosticState::Valid||endpoint.revision!=kEndpointRevision
+        ||!has_object_scales||!has_dock_title||!has_recent||!has_drawer||!has_policies
+        ||!has_dock_horizontal||!has_infinite_scroll||!has_recent_header||!has_medium_scales
+        ||!has_shortcut_menu||!has_shortcut_actions
+        ||AParcel_getDataPosition(output)!=AParcel_getDataSize(output)))valid=false;
     const auto flag = [](int32_t value) { return value == 0 || value == 1; };
     const auto within = [](int32_t value, int32_t lo, int32_t hi) {
         return value >= lo && value <= hi;
