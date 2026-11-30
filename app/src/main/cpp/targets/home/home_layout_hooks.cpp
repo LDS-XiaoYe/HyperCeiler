@@ -2505,6 +2505,10 @@ std::optional<Located> locate() {
         }
     }
     if (ensure_dart_library()) {
+        // A snapshot can appear between the worker's initial probe and locate().
+        // Install its first-use consumers before animation discovery opens the
+        // much larger general feature bank.
+        prime_home_layout_first_render_locked();
         located.dart_container_path = g_dart->path;
         located.dart_view_begin = g_dart->view_begin;
         located.dart_view_end = g_dart->view_end;
@@ -5900,6 +5904,19 @@ extern "C" void hc_layout_apply_now(uint64_t config, uintptr_t caller) {
     apply_knob_fields();
 }
 
+void await_grid_first_render(bool requested) {
+    if (!requested) return;
+    // The loader must be able to acquire g_loader_priming while Dart is being
+    // mapped. Holding that lease in locate()/animation discovery used to turn
+    // the synchronous loader callback into a no-op, then install row hooks only
+    // after GridInfo had cached the stock count. Wait only on this worker and
+    // BEFORE acquiring the lease; no loader, property or render thread waits.
+    // Retain the ordinary recovery path if this image has no loader callback.
+    for (unsigned attempt = 0; attempt < 60
+            && !g_first_render_finished.load(std::memory_order_acquire); ++attempt)
+        wait_layout_pass(100);
+}
+
 void *worker(void *) {
     for (unsigned retry = 0; !settle_scalar_pending(); ++retry) {
         // Keep this existing worker alive: exhausting the normal startup-attempt
@@ -5961,8 +5978,9 @@ void *worker(void *) {
             "layout config unavailable; leaving launcher unmodified");
         return attempt_finished();
     }
-    // Loader notifications only wake this worker; the worker itself owns all
-    // image discovery and hook installation.
+    await_grid_first_render(queried && config.grid_enabled);
+    // General discovery belongs to this worker. The loader's first-use pass
+    // precedes it and uses the same lease without competing with a cold scan.
     // The same lease covers pending cleanup and worker bank setup.
     while (g_loader_priming.test_and_set(std::memory_order_acquire)) delay_ms(25);
     struct SetupLease {
@@ -6050,6 +6068,7 @@ void *worker(void *) {
     g_cell_x.store(config.cell_x, std::memory_order_relaxed);
     g_cell_y.store(config.cell_y, std::memory_order_relaxed);
     publish_animation_rate(config.tweaks);
+    prime_home_layout_first_render_locked();
     push_tweaks(config);
 
     service_back_regions();
@@ -8678,6 +8697,11 @@ void start_home_layout_hooks(const char *site, HookFunction hook, UnhookFunction
         report_start_verdict(site, verdict, adopted, attempts);
         return;
     }
+    // Native grid defaults can be consumed before Dart's first layout. Prime
+    // this already-derived scalar bank on explicit startup signals, while the
+    // worker leaves the loader lease available for the Dart row consumer.
+    if (!site || std::strcmp(site,"property") != 0)
+        prime_native_columns(hook, unhook);
     report_start_verdict(site, nullptr, adopted, attempts);
     g_attempts.fetch_add(1, std::memory_order_acq_rel);
     g_hook_function = hook;
