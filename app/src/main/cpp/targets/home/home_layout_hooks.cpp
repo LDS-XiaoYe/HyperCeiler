@@ -8697,11 +8697,6 @@ void start_home_layout_hooks(const char *site, HookFunction hook, UnhookFunction
         report_start_verdict(site, verdict, adopted, attempts);
         return;
     }
-    // Native grid defaults can be consumed before Dart's first layout. Prime
-    // this already-derived scalar bank on explicit startup signals, while the
-    // worker leaves the loader lease available for the Dart row consumer.
-    if (!site || std::strcmp(site,"property") != 0)
-        prime_native_columns(hook, unhook);
     report_start_verdict(site, nullptr, adopted, attempts);
     g_attempts.fetch_add(1, std::memory_order_acq_rel);
     g_hook_function = hook;
