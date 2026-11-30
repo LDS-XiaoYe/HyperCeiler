@@ -173,7 +173,7 @@ class HomeDockWindow : BaseHook() {
     private data class Settings(
         val enabled: Boolean, val mode: Int, val color: Int, val height: Int,
         val margin: Int, val bottom: Int, val radius: Int, val nightMode: Int,
-        val revealStyle: DockUnlockReveal.Style
+        val revealStyle: DockUnlockReveal.Style, val opacity: Int
     ) {
         companion object {
             fun read() = Settings(
@@ -185,7 +185,8 @@ class HomeDockWindow : BaseHook() {
                 PrefsBridge.getInt("home_dock_bg_margin_bottom", 15),
                 PrefsBridge.getInt("home_dock_bg_radius", 30),
                 PrefsBridge.getStringAsInt("home_other_home_mode", 0),
-                DockUnlockReveal.Style.of(PrefsBridge.getString("home_dock_unlock_style", "daybreak"))
+                DockUnlockReveal.Style.of(PrefsBridge.getString("home_dock_unlock_style", "daybreak")),
+                PrefsBridge.getInt("home_dock_bg_opacity", 100).coerceIn(0, 100)
             )
         }
         val blur get() = mode == 1 || mode == DockGlassPreset.MODE
@@ -242,6 +243,7 @@ class HomeDockWindow : BaseHook() {
         var revealScaleX: Float = 1f, var revealScaleY: Float = 1f,
         var revealCropWidth: Float = 1f, var revealCropHeight: Float = 1f,
         var revealCornerProgress: Float = 1f,
+        var backgroundOpacity: Float = 1f,
         var revealAlpha: Float = 1f, var revealSlide: Float = 0f,
         /** When the current glass host died, so its replacement is rate limited. */
         var glassDroppedAt: Long = 0L) {
@@ -1390,6 +1392,8 @@ class HomeDockWindow : BaseHook() {
             val (config, bounds, dark, visible, glass) = appearance
             val glassSurface = appearance.surface
             val glassReady = appearance.ready
+            layer.backgroundOpacity = config.opacity / 100f
+            transaction.callMethod("setAlpha", layer.effect, layer.revealAlpha * layer.backgroundOpacity)
             transaction.callMethod(SET_LAYER, layer.effect, -1)
             transaction.callMethod(SET_CROP, layer.effect, bounds.width(), bounds.height())
             transaction.callMethod(SET_RADIUS, layer.effect, bounds.radius())
@@ -1879,7 +1883,7 @@ class HomeDockWindow : BaseHook() {
         val identity = DockUnlockReveal.ContainerPose.identity()
         val applied = applyRevealContainer(transaction, layer, identity, true)
         rememberContainer(layer, identity, applied)
-        transaction.callMethod("setAlpha", layer.effect, 1f)
+        transaction.callMethod("setAlpha", layer.effect, layer.backgroundOpacity)
         layer.revealAlpha = 1f
         layer.revealSlide = 0f
         layer.resetAutoAim()
@@ -1951,7 +1955,7 @@ class HomeDockWindow : BaseHook() {
         val pose = revealContainerPose(layer, now)
         val alpha = layer.reveal.alpha(now)
         val applied = applyRevealContainer(transaction, layer, pose, force)
-        transaction.callMethod("setAlpha", layer.effect, alpha)
+        transaction.callMethod("setAlpha", layer.effect, alpha * layer.backgroundOpacity)
         if (layer.baseY > 0 && layer.x.isFinite()) {
             val restY = layer.baseY + motionY + layer.reveal.risePx(layer.density, now)
             // Compensate about the resting origin, never the current lifted edge.
@@ -2109,7 +2113,7 @@ class HomeDockWindow : BaseHook() {
                             } else AppliedContainer(layer.revealScaleX, layer.revealScaleY)
                             frame.appliedScaleX = applied.scaleX
                             frame.appliedScaleY = applied.scaleY
-                            if (alpha != layer.revealAlpha) transaction.callMethod("setAlpha", layer.effect, alpha)
+                            if (alpha != layer.revealAlpha) transaction.callMethod("setAlpha", layer.effect, alpha * layer.backgroundOpacity)
                             // The position always carries the pivot compensation, which is zero
                             // once scale reaches 1. Compensate about the resting origin so a
                             // lift is not folded back into its own compensation.

@@ -315,15 +315,19 @@ public class SharedPrefsProvider extends ContentProvider {
      */
     private Cursor dockGeometryCursor(String[] projection) {
         // Keep the eight-column default and the previous nine-column projection.
-        boolean withRage = projection != null && projection.length == 2
-            && "xiaoheizi_enabled".equals(projection[0]) && "xiaoheizi_rage".equals(projection[1]);
+        boolean withOpacity = projection != null && projection.length == 3
+            && "xiaoheizi_enabled".equals(projection[0]) && "xiaoheizi_rage".equals(projection[1])
+            && "bg_opacity".equals(projection[2]);
+        boolean withRage = withOpacity || (projection != null && projection.length == 2
+            && "xiaoheizi_enabled".equals(projection[0]) && "xiaoheizi_rage".equals(projection[1]));
         boolean withCapsule = withRage || (projection != null && projection.length == 1
             && "xiaoheizi_enabled".equals(projection[0]));
         String[] columns = DOCK_GEOMETRY_COLUMNS;
         if (withCapsule) {
-            columns = java.util.Arrays.copyOf(columns, columns.length + (withRage ? 2 : 1));
+            columns = java.util.Arrays.copyOf(columns, columns.length + (withOpacity ? 3 : withRage ? 2 : 1));
             columns[DOCK_GEOMETRY_COLUMNS.length] = "xiaoheizi_enabled";
             if (withRage) columns[DOCK_GEOMETRY_COLUMNS.length + 1] = "xiaoheizi_rage";
+            if (withOpacity) columns[DOCK_GEOMETRY_COLUMNS.length + 2] = "bg_opacity";
         }
         MatrixCursor cursor = new MatrixCursor(columns);
         if (prefs == null) {
@@ -350,6 +354,11 @@ public class SharedPrefsProvider extends ContentProvider {
         }
         if (withCapsule) row.add(dockBoolean("prefs_key_home_layout_xiaoheizi_enable"));
         if (withRage) row.add(dockBoolean("prefs_key_home_layout_xiaoheizi_rage"));
+        if (withOpacity) {
+            try { row.add(prefs.contains("prefs_key_home_dock_bg_opacity")
+                ? Math.clamp(prefs.getInt("prefs_key_home_dock_bg_opacity", 100), 0, 100) : 100); }
+            catch (ClassCastException invalid) { row.add(100); }
+        }
         return cursor;
     }
 
