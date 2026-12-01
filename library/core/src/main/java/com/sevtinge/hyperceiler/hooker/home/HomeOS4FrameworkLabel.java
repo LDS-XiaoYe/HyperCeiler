@@ -29,6 +29,7 @@ final class HomeOS4FrameworkLabel extends ReplacementSpan {
         "prefs_key_home_dock_bg_margin_horizontal",
         "prefs_key_home_dock_bg_margin_bottom",
         "prefs_key_home_dock_bg_radius",
+        "prefs_key_home_dock_bg_opacity",
         "prefs_key_home_recent_hide_status_bar_in_task_view",
         "prefs_key_home_recent_card_haptic",
         "prefs_key_home_recent_card_close_haptic",
