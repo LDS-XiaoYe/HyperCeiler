@@ -6,6 +6,7 @@ extern "C" void hc_home_diagnostic_sample();
 #include "home_icon_feature_resolver.h"
 #include "home_folder_feature_resolver.h"
 #include "home_medium_folder_scale.h"
+#include "home_folder_closed_size.h"
 #include "home_folder_title_center.h"
 #include "home_folder_preview_return.h"
 #include "home_folder_preview_return_state.h"
@@ -284,6 +285,9 @@ uint64_t hc_icon_scale_bits=0x3ff0000000000000ULL;
 uint64_t hc_small_folder_scale_bits=0x3ff0000000000000ULL;
 uint64_t hc_big_folder_scale_bits=0x3ff0000000000000ULL;
 uint64_t hc_medium_folder_scale_bits[2]={0x3ff0000000000000ULL,0x3ff0000000000000ULL};
+void hc_folder_closed_size_entry();
+void *hc_folder_closed_size_original=nullptr;
+home_layout::features::FolderClosedSize hc_folder_closed_shape;
 void hc_medium_folder_begin_entry();void hc_medium_folder_capture_entry();void hc_medium_folder_geometry_entry();
 void* hc_medium_folder_originals[2]{};
 uint32_t hc_medium_folder_ready=0;
@@ -588,7 +592,8 @@ constexpr size_t kShareApkSlot = kShortcutMenuSlot + 1;
 constexpr size_t kFreeformShortcutSlot = kShareApkSlot + 1;
 constexpr size_t kShareApkClickSlot = kFreeformShortcutSlot + 1;
 constexpr size_t kFreeformShortcutClickSlot = kShareApkClickSlot + 1;
-constexpr size_t kSlotCount = kFreeformShortcutClickSlot + 1;
+constexpr size_t kFolderClosedSizeSlot = kFreeformShortcutClickSlot + 1;
+constexpr size_t kSlotCount = kFolderClosedSizeSlot + 1;
 using Slot = nhk::InlineSlot<kPatchWords>;
 using Words = nhk::SlotWords<kPatchWords>;
 /* The companion slot's payload, declared here because `Words` only exists from this line down. */
@@ -1523,6 +1528,7 @@ struct DartLibrary {
 
 std::optional<DartLibrary> g_dart;
 struct RuntimeFeatures {
+    std::optional<home_layout::features::FolderClosedSize> closed_size;
     std::optional<home_layout::features::ReportFeature> report;
     std::optional<home_layout::features::shortcuts::Plan> shortcuts;
     std::optional<uint32_t> shortcut_menu;
@@ -1816,6 +1822,7 @@ bool ensure_runtime_features() {
             g_runtime_features.dock_margin=home_layout::features::layout_scalar_feature(*code,icon.current,true);
             g_runtime_features.dock_position=home_layout::features::dock_position_feature(*code,icon.current);
             g_runtime_features.medium_folders=home_layout::features::medium_folder_feature(*code,icon.current);
+            g_runtime_features.closed_size=home_layout::features::folder_closed_size(*code);
             home_layout::features::FolderFeatures folders;
             if(home_layout::features::resolve_folders(*code,icon.current,folders))
                 g_runtime_features.folders=folders;
@@ -1879,6 +1886,7 @@ bool ensure_runtime_features() {
         home_layout::features::FolderFeatures folders;
         if(home_layout::features::resolve_folders(*code,found.icon->current,folders))found.folders=folders;
         found.medium_folders=home_layout::features::medium_folder_feature(*code,found.icon->current);
+        found.closed_size=home_layout::features::folder_closed_size(*code);
         if(found.folders)found.preview_return=home_layout::features::folder_preview_return_feature(*code,*found.folders,*found.icon);
         if(!found.preview_return&&found.medium_folders) {
             home_layout::features::FolderFeatures observed;
@@ -4097,6 +4105,15 @@ bool bind_widget_scale() {
 }
 
 bool bind_folder_icon_scale() {
+    if(g_dart&&ensure_runtime_features()&&g_runtime_features.closed_size&&!g_slots[kFolderClosedSizeSlot].address) {
+        const auto& f=*g_runtime_features.closed_size;
+        uintptr_t address=0;nhk::CodeSource source{};Words words{};
+        if(bind_dart_target(f.owner+f.site,address,source,words)) {
+            hc_folder_closed_shape=f;
+            g_slots[kFolderClosedSizeSlot]={address,reinterpret_cast<void*>(hc_folder_closed_size_entry),
+                &hc_folder_closed_size_original,source,words};
+        }
+    }
     if(!g_dart)return scale_bind_failure(2,1,"Dart image not available yet");
     if(g_slots[kFolderIconScaleSlot].address)return true;
     if(!ensure_runtime_features()||(!g_runtime_features.folders&&!g_runtime_features.medium_folders))
@@ -7300,6 +7317,28 @@ home_layout::FolderPreviewReturnState& folder_preview_state() {
 }
 }
 namespace {struct MediumSpan {uintptr_t frame=0;uint64_t width=0,height=0;};thread_local MediumSpan medium_span;}
+extern "C" void hc_folder_closed_size_body(uintptr_t saved,uintptr_t frame) {
+    if(!nhk::slot_ready(g_slots[kFolderClosedSizeSlot])||!saved||!frame)return;
+    auto read=[]<class T>(uintptr_t at){T value;std::memcpy(&value,reinterpret_cast<const void*>(at),sizeof(T));return value;};
+    const auto metadata=read.operator()<uintptr_t>(saved+8);
+    if((metadata&7)!=1)return;
+    const auto& f=hc_folder_closed_shape;
+    const auto x=read.operator()<int64_t>(metadata+f.width_span);
+    const auto y=read.operator()<int64_t>(metadata+f.height_span);
+    if(x<1||x>16||y<1||y>16)return;
+    uint64_t bits=0x3ff0000000000000ULL;
+    if(x==1&&y==1)bits=__atomic_load_n(&hc_small_folder_scale_bits,__ATOMIC_ACQUIRE);
+    else if(x==3&&y==1)bits=__atomic_load_n(&hc_medium_folder_scale_bits[0],__ATOMIC_ACQUIRE);
+    else if(x==1&&y==3)bits=__atomic_load_n(&hc_medium_folder_scale_bits[1],__ATOMIC_ACQUIRE);
+    else bits=__atomic_load_n(&hc_big_folder_scale_bits,__ATOMIC_ACQUIRE);
+    double factor;std::memcpy(&factor,&bits,8);
+    const double width=read.operator()<double>(frame+f.width_frame),base=read.operator()<double>(saved+160+2*16);
+    if(!std::isfinite(factor)||factor<.6||factor>1.4||!std::isfinite(width)||!std::isfinite(base)
+        ||width<=0||width>4096||base<=0||base>4096)return;
+    const double scaled_width=width*factor,scaled_base=base*factor;
+    std::memcpy(reinterpret_cast<void*>(frame+f.width_frame),&scaled_width,8);
+    std::memcpy(reinterpret_cast<void*>(saved+160+2*16),&scaled_base,8);
+}
 extern "C" void hc_medium_folder_begin(){medium_span={};}
 extern "C" void hc_medium_folder_capture(uintptr_t frame,uint64_t width,uint64_t height){
     medium_span={frame,width,height};
@@ -7833,6 +7872,7 @@ bool adopt_layout_state() {
     hc_progress_icon_width_hits=hc_progress_icon_height_hits=0;
     hc_progress_dock_width_hits=hc_progress_dock_height_hits=0;
     hc_folder_icon_scale_enabled=0;hc_folder_icon_scale_original=nullptr;
+    hc_folder_closed_size_original=nullptr;hc_folder_closed_shape={};
     hc_medium_folder_ready=0;hc_medium_folder_originals[0]=hc_medium_folder_originals[1]=nullptr;
     hc_folder_anim_scale_enabled=0;hc_widget_scale_enabled=0;
     hc_widget_scale_hits=hc_widget_scale_applied=hc_widget_scale_applied_bits=0;

@@ -2941,3 +2941,18 @@ hc_medium_folder_geometry_entry:
     adrp x16, hc_folder_icon_scale_original
     ldr x16, [x16, :lo12:hc_folder_icon_scale_original]
     br x16
+
+/* Closed-folder animation consumes the same independently scaled Size. */
+.globl hc_folder_closed_size_entry
+.p2align 4
+hc_folder_closed_size_entry:
+    dart_save
+    workspace_native_save
+    mov x0, sp
+    mov x1, x29
+    bl hc_folder_closed_size_body
+    workspace_native_restore
+    dart_restore
+    adrp x16, hc_folder_closed_size_original
+    ldr x16, [x16, :lo12:hc_folder_closed_size_original]
+    br x16
