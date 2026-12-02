@@ -18,7 +18,8 @@ constexpr unsigned kTitleCustomSlot=46,kCustomTitleDrawerSlot=47;
 constexpr const char* kKnobHookSymbols[]={"dock","folder","top","bottom","side","capsule","policy","slide"};
 struct Slot{uintptr_t address=0;void* replacement=nullptr;void** original=nullptr;int source=0,original_words=0;bool ready=false;};
 constexpr unsigned kLayoutSaveSlot=48,kGridPersistSlot=49,kDartColumnsSlot=50,kGridAutofitSlotBase=51;
-constexpr unsigned kMediumFolderSlotBase=61,kSlotCount=63;
+constexpr unsigned kMediumFolderSlotBase=61,kIndicatorDotSlot=63,kSlotCount=64;
+bool hc_layout_dart_IndicatorDot_armed=false;
 Slot g_slots[kSlotCount];
 uint32_t hc_dart_columns_ready=0,hc_grid_autofit_ready=0;
 unsigned grid_bind_calls=0;bool columns_graph=true,autofit_graph=true;
@@ -59,6 +60,7 @@ int requested_knob_delta(const home_layout::KnobConfig& knob){return knob.enable
 bool ensure_runtime_features(){assert(g_first_render_discovery);if(g_first_render_features_scanned)return true;++discoveries;if(!graph)return false;g_runtime_features.dock_margin=Margin{};if(geometry_graph&&(g_knobs[2].requested||g_knobs[3].requested||g_knobs[4].requested))g_runtime_features.geometry=Geometry{};g_first_render_features_scanned=true;return true;}
 unsigned capacity_calls=0;bool capacity_live=false;
 bool sync_hotseat_capacity(bool enabled){++capacity_calls;capacity_live=enabled&&allow_install;return capacity_live;}
+void bind_indicator_first_render(){}
 void bind_dart_columns(){++grid_bind_calls;if(columns_graph)for(auto i:{kLayoutSaveSlot,kGridPersistSlot,kDartColumnsSlot})g_slots[i].address=i+1;}
 void bind_grid_autofit(){++grid_bind_calls;if(autofit_graph)for(unsigned i=51;i<53;++i)g_slots[i].address=i+1;}
 void bind_icon_render(){if(graph)for(unsigned i=0;i<2;++i)g_slots[i].address=i+1;}

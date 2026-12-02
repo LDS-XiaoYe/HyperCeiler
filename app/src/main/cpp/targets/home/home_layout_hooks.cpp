@@ -1820,6 +1820,10 @@ bool ensure_runtime_features() {
     if(g_first_render_discovery) {
         if(g_capacity_requested.load(std::memory_order_acquire))
             g_runtime_features.capacity=home_layout::features::capacity_feature(*code);
+        if(g_knobs[6].requested.load(std::memory_order_relaxed)||g_knobs[7].requested.load(std::memory_order_relaxed)) {
+            g_runtime_features.indicator_policy=home_layout::features::indicator_policy_feature(*code);
+            g_runtime_features.indicator_slide=home_layout::features::indicator_slide_feature(*code);
+        }
         g_runtime_features.icon=home_layout::features::icon_feature(*code);
         if(g_runtime_features.icon) {
             const auto& icon=*g_runtime_features.icon;
@@ -6000,7 +6004,8 @@ void *worker(void *) {
             "layout config unavailable; leaving launcher unmodified");
         return attempt_finished();
     }
-    await_grid_first_render(queried && (config.grid_enabled || config.tweaks.hotseat_unlimited));
+    await_grid_first_render(queried && (config.grid_enabled || config.tweaks.hotseat_unlimited
+        || config.knobs[6].enabled || config.knobs[7].enabled));
     // General discovery belongs to this worker. The loader's first-use pass
     // precedes it and uses the same lease without competing with a cold scan.
     // The same lease covers pending cleanup and worker bank setup.
@@ -8313,6 +8318,38 @@ void prime_home_layout_engine() {
         ready,config.tweaks.icon_scale_enabled,config.tweaks.icon_scale_code);
 }
 
+// These three original-code banks jointly own indicator visibility. Install
+// them before the reactive builder caches its first child, without resolving
+// unrelated knobs or entering the symbol-index builder on the loader thread.
+void bind_indicator_first_render() {
+    if(!g_knobs[6].requested.load(std::memory_order_relaxed)
+        &&!g_knobs[7].requested.load(std::memory_order_relaxed))return;
+    if(!g_runtime_features.indicator_policy||!g_runtime_features.indicator_slide)return;
+    if(g_knobs[6].hook_address||g_knobs[7].hook_address)return;
+    bind_indicator_dot_target();
+    if(!hc_layout_dart_IndicatorDot_address)return;
+    const auto& policy=*g_runtime_features.indicator_policy;
+    const auto& slide=*g_runtime_features.indicator_slide;
+    std::array<Slot,2> prepared{};
+    const uint32_t targets[]={policy.owner+policy.gate,slide.owner+slide.patch};
+    void* entries[]={reinterpret_cast<void*>(hc_layout_indicator_policy_entry),reinterpret_cast<void*>(hc_layout_indicator_slide_only_entry)};
+    for(unsigned i=0;i<2;++i) {
+        auto& slot=prepared[i];
+        if(!bind_dart_target(targets[i],slot.address,slot.source,slot.original_words))return;
+        slot.replacement=entries[i];slot.original=g_knobs[6+i].hook_original;
+    }
+    hc_layout_indicator_idle_caller=g_dart->load_base+slide.idle_caller;
+    for(unsigned i=0;i<2;++i) {
+        auto& knob=g_knobs[6+i];const auto& slot=prepared[i];
+        knob.symbol=kKnobHookSymbols[6+i];knob.hook_mode=true;knob.hook_entry=entries[i];
+        knob.hook_address=slot.address;knob.hook_source=slot.source;knob.hook_words=slot.original_words;
+        knob.getter=i?slide.owner:policy.owner;knob.getter_size=i?slide.size:policy.size;
+        g_slots[kKnobHookSlotBase+6+i]=slot;
+    }
+    g_slots[kIndicatorDotSlot]={hc_layout_dart_IndicatorDot_address,reinterpret_cast<void*>(hc_layout_indicator_edit_result_entry),
+        &hc_layout_dart_IndicatorDot_original,hc_layout_dart_IndicatorDot_source,hc_layout_dart_IndicatorDot_words};
+}
+
 void prime_home_layout_first_render_locked() {
     if (nhk::home_safe_mode::decision().blocked) return;
     if(g_first_render_finished.load(std::memory_order_acquire))return;
@@ -8352,6 +8389,7 @@ void prime_home_layout_first_render_locked() {
     // only on the worker leaves a correctly configured but already-built stock
     // grid unchanged. Include the persistence guards in this same early bank.
     if(config.grid_enabled){(void)bind_dart_columns();(void)bind_grid_autofit();}
+    bind_indicator_first_render();
     const bool workspace_requested=config.knobs[2].enabled||config.knobs[3].enabled||config.knobs[4].enabled;
     if(workspace_requested)bind_workspace_geometry_first_render();
     (void)bind_icon_render();(void)bind_desktop_icon_render();(void)bind_progress_icon_render();
@@ -8379,6 +8417,8 @@ void prime_home_layout_first_render_locked() {
         for(size_t i=kGridAutofitSlotBase;i<kGridAutofitSlotBase+2;++i)
             if(g_slots[i].address)order.push_back(i);
     }
+    for(size_t i:{kKnobHookSlotBase+6,kKnobHookSlotBase+7,kIndicatorDotSlot})
+        if(g_slots[i].address)order.push_back(i);
     // Only requested scale families need installation before dimensions cache.
     // Installing disabled widget/icon banks here needlessly delays first frame;
     // the worker can adopt those optional slots through its existing path.
@@ -8413,6 +8453,8 @@ void prime_home_layout_first_render_locked() {
 #endif
     knob.hook_armed=nhk::slot_ready(g_slots[kKnobHookSlotBase]);
     for(size_t i=2;i<=3;++i)g_knobs[i].hook_armed=nhk::slot_ready(g_slots[kKnobHookSlotBase+i]);
+    for(unsigned i=6;i<=7;++i)g_knobs[i].hook_armed=nhk::slot_ready(g_slots[kKnobHookSlotBase+i]);
+    hc_layout_dart_IndicatorDot_armed=nhk::slot_ready(g_slots[kIndicatorDotSlot]);
     (void)publish_hooks();
     // The normal worker adopts these slots. Never wait for it while the first
     // icon/Hotseat controller is about to cache its dimensions.
