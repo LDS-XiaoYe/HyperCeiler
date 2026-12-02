@@ -405,6 +405,7 @@ void hc_layout_indicator_edit_result_entry();
 void hc_layout_indicator_slide_only_entry();
 uintptr_t hc_layout_indicator_idle_caller = 0;
 uint32_t hc_layout_indicator_mode = 0;
+uint32_t hc_layout_indicator_builder_owned = 0;
 uintptr_t hc_layout_indicator_edit_call = 0;
 uintptr_t hc_layout_indicator_build_empty = 0;
 uintptr_t hc_layout_indicator_build_dots = 0;
@@ -2818,6 +2819,7 @@ void bind_indicator_dot_target() {
     hc_layout_dart_IndicatorDot_size=feature.size;
     hc_layout_indicator_edit_call=g_dart->load_base+va+feature.gate+16;
     hc_indicator_empty_pool=feature.empty_pool;
+    __atomic_store_n(&hc_layout_indicator_builder_owned,uint32_t(feature.builder_owns_visibility),__ATOMIC_RELEASE);
     hc_layout_indicator_build_empty=g_dart->load_base+va+feature.result+16;
     hc_layout_indicator_build_dots=g_dart->load_base+va+feature.result+28;
 }
@@ -8041,6 +8043,7 @@ bool adopt_layout_state() {
     hc_drawer_title_caller = 0;
     hc_drawer_title_continue = 0;
     __atomic_store_n(&hc_layout_indicator_mode, uint32_t{0}, __ATOMIC_RELEASE);
+    __atomic_store_n(&hc_layout_indicator_builder_owned, uint32_t{0}, __ATOMIC_RELEASE);
     g_indicator_edge_cid = 0;g_indicator_layout={};
     hc_layout_dart_IndicatorDot_address = 0;
     hc_layout_dart_IndicatorDot_getter = 0;

@@ -1181,6 +1181,13 @@ hc_layout_indicator_slide_only_entry:
     ldar w10, [x9]
     cmp w10, #2
     b.ne 3f
+    // The reactive closure's empty/dot branch already owns mode 2. Keep
+    // its stock show animation in editing; forcing hidden state 3 here would
+    // suppress the very child that the validated editing predicate admitted.
+    adrp x9, hc_layout_indicator_builder_owned
+    add x9, x9, :lo12:hc_layout_indicator_builder_owned
+    ldar w10, [x9]
+    cbnz w10, 1f
     /* The capsule's swipe path also requests normal dots (type 0). Preserve
      * editing/capsule/drawer types, and let original type 3 clear visible flags. */
     cbnz x3, 1f

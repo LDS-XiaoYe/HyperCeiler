@@ -5,7 +5,7 @@
 #include "home_runtime_layout_contracts.h"
 #include <set>
 namespace home_layout::features {
-struct IndicatorPolicyFeature {uint32_t owner=0,gate=0,result=0,editing=0,size=0,empty_pool=0;};
+struct IndicatorPolicyFeature {uint32_t owner=0,gate=0,result=0,editing=0,size=0,empty_pool=0;bool builder_owns_visibility=false;};
 struct IndicatorSlideFeature {uint32_t owner=0,patch=0,idle_caller=0,refresh=0,type=0,animate=0,size=0;};
 inline bool indicator_inbound_safe(const home_dynamic::Body& b,uint32_t at) {
     if(uint64_t(at)+16>b.size()*4)return false;
@@ -76,7 +76,7 @@ inline std::optional<IndicatorPolicyFeature> indicator_context_policy_feature(co
             bool frames=true;for(auto i:{g+2,g+4,r+1,r+7,r+8,r+9,r+10})frames&=frame_slot(b,imm9(b[i]));
             if(!frames)continue;
             if(found)return {};
-            found=IndicatorPolicyFeature{fn.va,uint32_t(g*4),uint32_t(r*4),editing,uint32_t(b.size()*4),uoff(b[r+3])};
+            found=IndicatorPolicyFeature{fn.va,uint32_t(g*4),uint32_t(r*4),editing,uint32_t(b.size()*4),uoff(b[r+3]),true};
         }
     }
     return found;

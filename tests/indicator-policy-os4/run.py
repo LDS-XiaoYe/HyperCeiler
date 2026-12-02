@@ -10,7 +10,7 @@ source=r'''
 ''' + fixture + r'''
 auto resolve(const Functions& f){auto bytes=image(f);auto code=Code::parse(bytes);assert(code);return indicator_policy_feature(*code);}
 int main(){
- auto plan=resolve(functions);assert(plan&&plan->result==plan->gate+32);
+ auto plan=resolve(functions);assert(plan&&plan->result==plan->gate+32&&plan->builder_owns_visibility);
  auto moved=functions;for(auto& f:moved)f.va+=0x80000;
  auto relocated=resolve(moved);assert(relocated&&relocated->owner==plan->owner+0x80000);
  assert(relocated->gate==plan->gate&&relocated->result==plan->result);
