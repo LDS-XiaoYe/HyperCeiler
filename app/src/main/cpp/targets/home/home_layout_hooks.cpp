@@ -60,6 +60,7 @@ extern "C" void hc_home_diagnostic_sample();
 #include "home_drop_geometry.h"
 #include "home_indicator_pair.h"
 #include "home_hotseat_capacity.h"
+#include "home_hotseat_capacity_feature.h"
 #include "home_hotseat_capacity_lifetime.h"
 #include "home_hotseat_margin.h"
 #include "home_dock_edit.h"
@@ -817,7 +818,9 @@ void sync_shortcut_menu_config(const home_layout::Config &config) {
         __android_log_print(ANDROID_LOG_INFO, kTag, "shortcut menu requested=%d", enabled);
 }
 
+std::atomic_bool g_capacity_requested{false};
 void sync_title_config(const home_layout::Config &config) {
+    g_capacity_requested.store(config.tweaks.hotseat_unlimited,std::memory_order_release);
     const int dock_horizontal=home_layout::valid_dock_horizontal(config.dock_horizontal)?config.dock_horizontal:0;
     if(g_dock_horizontal_delta.exchange(dock_horizontal,std::memory_order_acq_rel)!=dock_horizontal)
         __android_log_print(ANDROID_LOG_INFO,kTag,"dock icons horizontal margin delta=%d baseline=20 independent_workspace=1",dock_horizontal);
@@ -1528,6 +1531,7 @@ struct DartLibrary {
 
 std::optional<DartLibrary> g_dart;
 struct RuntimeFeatures {
+    std::optional<home_layout::features::CapacityFeature> capacity;
     std::optional<home_layout::features::FolderClosedSize> closed_size;
     std::optional<home_layout::features::ReportFeature> report;
     std::optional<home_layout::features::shortcuts::Plan> shortcuts;
@@ -1814,6 +1818,8 @@ bool ensure_runtime_features() {
     // symbol/XZ lookup, Binder call or waiting on another worker. Delaying these
     // until the general bank is ready caches stock icon widgets and Dock offsets.
     if(g_first_render_discovery) {
+        if(g_capacity_requested.load(std::memory_order_acquire))
+            g_runtime_features.capacity=home_layout::features::capacity_feature(*code);
         g_runtime_features.icon=home_layout::features::icon_feature(*code);
         if(g_runtime_features.icon) {
             const auto& icon=*g_runtime_features.icon;
@@ -1855,6 +1861,7 @@ bool ensure_runtime_features() {
         return true;
     }
     RuntimeFeatures found;
+    found.capacity=home_layout::features::capacity_feature(*code);
     found.drawer=home_layout::features::drawer::resolve(*code);
     found.report=home_layout::features::report_feature(*code);
     found.shortcuts=home_layout::features::shortcuts::resolve(*code);
@@ -4252,15 +4259,13 @@ bool sync_hotseat_capacity(bool enabled) {
     if (!g_dart) return capacity_refusal(0,"Dart image not mapped");
     if (!g_capacity_bound) {
         std::array<nhk::SourceWordPatch,home_layout::kCapacitySiteCount> candidate{};
-        uint32_t max_count=0,fixed_count=0,root_size=0;
-        if(!home_layout_engine::HomeLayoutEngineFindSymbol("DeviceConfig.hotSeatMaxCount",&max_count,&root_size)
-          ||!home_layout_engine::HomeLayoutEngineFindSymbol("HotSeatsConstants2.hotseatMaxFixedCount",&fixed_count,&root_size))return capacity_refusal(1,"capacity roots not uniquely resolved in current image");
+        if(!ensure_runtime_features()||!g_runtime_features.capacity)
+            return capacity_refusal(1,"linked executable load/reset/drag/spacing capacity graph unavailable or ambiguous");
+        const auto& feature=*g_runtime_features.capacity;
         for (int i = 0; i < home_layout::kCapacitySiteCount; ++i) {
-            const auto &site = home_layout::kCapacitySites[i];
-            uint32_t va = 0, size = 0;std::vector<uint32_t> body;home_layout::CapacityResolved resolved;
-            if (!home_layout_engine::HomeLayoutEngineFindSymbol(site.symbol, &va, &size)
-              ||!dart_words(va,size/4,body)
-              ||!home_layout::capacity_site(body,va,i,max_count,fixed_count,resolved))return capacity_refusal(2+i,"owned capacity consumer failed instruction/dataflow validation");
+            const auto& site=feature.sites[i];
+            const uint32_t va=site.owner;
+            const auto& resolved=site.word;
             const uint32_t offset=resolved.offset;
             if (g_dart->load_base > UINTPTR_MAX - va - offset) return capacity_refusal(10,"capacity address overflow");
             const uintptr_t address = g_dart->load_base + va + offset;
@@ -5995,7 +6000,7 @@ void *worker(void *) {
             "layout config unavailable; leaving launcher unmodified");
         return attempt_finished();
     }
-    await_grid_first_render(queried && config.grid_enabled);
+    await_grid_first_render(queried && (config.grid_enabled || config.tweaks.hotseat_unlimited));
     // General discovery belongs to this worker. The loader's first-use pass
     // precedes it and uses the same lease without competing with a cold scan.
     // The same lease covers pending cleanup and worker bank setup.
@@ -8339,6 +8344,10 @@ void prime_home_layout_first_render_locked() {
     discovery_scope.attempted=true;
     g_first_render_discovery=true;
     if(!ensure_runtime_features())return;
+    // List restoration truncates to the stock maximum before the worker bank
+    // exists. Publish the COMPLETE load/reset/drag/spacing bank in this loader
+    // window, with page protection, before any Hotseat controller consumes it.
+    if(config.tweaks.hotseat_unlimited)(void)sync_hotseat_capacity(true);
     // Counts are cached by the first GridInfo calculation. Installing these
     // only on the worker leaves a correctly configured but already-built stock
     // grid unchanged. Include the persistence guards in this same early bank.

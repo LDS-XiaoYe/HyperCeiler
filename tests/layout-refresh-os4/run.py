@@ -52,6 +52,15 @@ assert 'query_config(' not in bootstrap and 'delay_ms(' not in bootstrap and 'Ho
 with tempfile.TemporaryDirectory(prefix='hc-layout-first-render-')as work:
     out=Path(work);src=(HERE/'bootstrap_test.inc').read_text()+guard+function('void bind_workspace_geometry_first_render()')+bootstrap+r'''
 int main(){
+    reset();cached.tweaks.hotseat_unlimited=true;
+    prime_home_layout_first_render_locked();
+    assert(capacity_calls==1&&capacity_live);
+    // A list restore immediately after the loader sees all eight existing
+    // rows. Adding icons or reloading the database later is unnecessary.
+    const unsigned restored_count=capacity_live?8:5;assert(restored_count==8);
+    for(unsigned repeat=0;repeat<20;++repeat)prime_home_layout_first_render_locked();
+    assert(capacity_calls==1);
+    reset();prime_home_layout_first_render_locked();assert(capacity_calls==0&&!capacity_live);
     // A background scan saw incomplete Flutter mappings. The image is ready by the
     // time first layout needs it, even though the background retry isn't due yet.
     reset();madvise_guard_state=0;guard_clock=1;runtime_valid=false;
