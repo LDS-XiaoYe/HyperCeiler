@@ -18,10 +18,14 @@
 */
 package com.sevtinge.hyperceiler.libhook.rules.systemui.statusbar.clock
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Typeface
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.util.TypedValue
 import android.view.Choreographer
 import android.view.View
@@ -57,6 +61,16 @@ object StatusBarClockNew : BaseHook() {
     private val secondsFrameCallback = SecondsFrameCallback()
 
     private val updateTimeMethodCache = ConcurrentHashMap<Class<*>, Method>()
+    private val clockEntryNameCache = ConcurrentHashMap<Int, String>()
+
+    private fun getClockEntryName(textView: TextView): String? {
+        val id = textView.id
+        if (id == View.NO_ID) return null
+        clockEntryNameCache[id]?.let { return it }
+        val resolved = runCatching { textView.resources.getResourceEntryName(id) }.getOrNull() ?: return null
+        clockEntryNameCache[id] = resolved
+        return resolved
+    }
 
     private val formatExecutorHolder = lazy { Executors.newSingleThreadExecutor() }
 
@@ -299,14 +313,13 @@ object StatusBarClockNew : BaseHook() {
     private fun applyMiuiClockStyleAndFormat(hook: HookParam) {
         val textV = hook.thisObject as TextView
         val context = textV.context
-        val miuiClockName = textV.resources.getResourceEntryName(textV.id) ?: return
+        val miuiClockName = getClockEntryName(textV) ?: return
         val isHide =
             (isHidePClock && miuiClockName == "pad_clock") || miuiClockName == "normal_control_center_date_view"
-        val isEmpty = setOf(
-            getFormatN.isEmpty() && miuiClockName == "date_time",
-            getFormatP.isEmpty() && miuiClockName == "pad_clock",
-            miuiClockName == "horizontal_time"
-        ).any { it }
+        val isEmpty =
+            (getFormatN.isEmpty() && miuiClockName == "date_time") ||
+                (getFormatP.isEmpty() && miuiClockName == "pad_clock") ||
+                miuiClockName == "horizontal_time"
 
         if (isHide) return
         setMiuiClockStyle(miuiClockName, textV)
@@ -317,21 +330,18 @@ object StatusBarClockNew : BaseHook() {
     }
 
     private fun setMiuiClockStyle(name: String, text: TextView) {
-        val shouldUseBold = setOf(
-            sBold && name == "clock",
-            bBold && name == "big_time",
-            nBold && name in setOf("date_time", "horizontal_time"),
-            pBold && name == "pad_clock"
-        ).any { it }
+        val isSmallDate = name == "date_time" || name == "horizontal_time"
+        val shouldUseBold =
+            (sBold && name == "clock") ||
+                (bBold && name == "big_time") ||
+                (nBold && isSmallDate) ||
+                (pBold && name == "pad_clock")
 
         val expectedTextSize = when {
             clockSizeS != 12 && name == "clock" -> clockSizeS.toFloat()
             // TODO：通知中心大时钟无法调整字体大小，待排查
             clockSizeB != 50 && name == "big_time" -> clockSizeB.toFloat()
-            clockSizeN != 12 && name in setOf(
-                "date_time",
-                "horizontal_time"
-            ) -> clockSizeN.toFloat()
+            clockSizeN != 12 && isSmallDate -> clockSizeN.toFloat()
             clockSizeP != 12 && name == "pad_clock" -> clockSizeP.toFloat()
             else -> -1f
         }
@@ -508,6 +518,12 @@ object StatusBarClockNew : BaseHook() {
         @Volatile
         private var active = false
 
+        @Volatile
+        private var appContext: Context? = null
+
+        @Volatile
+        private var screenReceiver: BroadcastReceiver? = null
+
         /**
          * Bind to the main thread's Choreographer and start the per-second tick after the
          * first clock is registered. Safe to call from any thread.
@@ -518,14 +534,28 @@ object StatusBarClockNew : BaseHook() {
                 val target = Choreographer.getInstance()
                 choreographer = target
                 active = true
-                if (!scheduled) {
+                if (!scheduled && isInteractive()) {
                     scheduled = true
                     target.postFrameCallback(this)
                 }
             }
         }
 
+        private fun pause() {
+            runOnMainThread {
+                scheduled = false
+                choreographer?.removeFrameCallback(this)
+            }
+        }
+
         fun dispose() {
+            val receiver = screenReceiver
+            val context = appContext
+            screenReceiver = null
+            appContext = null
+            if (receiver != null && context != null) {
+                runCatching { context.unregisterReceiver(receiver) }
+            }
             runOnMainThread {
                 active = false
                 scheduled = false
@@ -539,7 +569,7 @@ object StatusBarClockNew : BaseHook() {
             val target = choreographer ?: return
 
             scheduled = false
-            if (!active || clockMap.isEmpty()) return
+            if (!canTick()) return
 
             for (entry in clockMap) {
                 val view = entry.key
@@ -556,7 +586,7 @@ object StatusBarClockNew : BaseHook() {
         }
 
         private fun scheduleNext(target: Choreographer) {
-            if (!active || scheduled || clockMap.isEmpty()) return
+            if (scheduled || !canTick()) return
             scheduled = true
             target.postFrameCallbackDelayed(
                 this,
@@ -564,10 +594,48 @@ object StatusBarClockNew : BaseHook() {
             )
         }
 
+        private fun canTick(): Boolean {
+            if (!active || clockMap.isEmpty()) return false
+            return isInteractive()
+        }
+
+        private fun isInteractive(): Boolean {
+            val pm = appContext?.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            return pm?.isInteractive ?: true
+        }
+
+        @Synchronized
+        private fun ensureScreenTracking(context: Context) {
+            val appCtx = context.applicationContext ?: context
+            if (appContext == null) {
+                appContext = appCtx
+            }
+            if (screenReceiver != null) return
+
+            val receiver = object : BroadcastReceiver() {
+                override fun onReceive(receiverContext: Context?, intent: Intent?) {
+                    when (intent?.action) {
+                        Intent.ACTION_SCREEN_ON -> start()
+                        Intent.ACTION_SCREEN_OFF -> pause()
+                    }
+                }
+            }
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
+            }
+            runCatching {
+                appCtx.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+                screenReceiver = receiver
+                BaseHook.registerReceiverHotReloadCleanup(appCtx, receiver)
+            }
+        }
+
         fun registerClock(textView: TextView, updateTimeMethod: Method) {
             updateTimeMethod.isAccessible = true
             if (clockMap.putIfAbsent(textView, updateTimeMethod) != null) return
             addClockViewState(textView)
+            ensureScreenTracking(textView.context)
             start()
             val listener = object : View.OnAttachStateChangeListener {
                 override fun onViewAttachedToWindow(v: View) {}

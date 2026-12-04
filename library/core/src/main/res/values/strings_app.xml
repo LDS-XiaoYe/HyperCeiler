@@ -719,6 +719,9 @@
     <string name="system_ui_statusbar_battery_detail_enable">Display battery info</string>
     <string name="system_ui_statusbar_battery_detail_content_title">Display content</string>
     <string name="system_ui_statusbar_battery_detail_hide_unit_title">Hide unit</string>
+    <string name="system_ui_statusbar_battery_detail_temp_source_title">Temperature source</string>
+    <string name="system_ui_statusbar_battery_detail_custom_temp_path_title">Custom temperature node path</string>
+    <string name="system_ui_statusbar_battery_detail_custom_temp_path_summary">Full path to the sysfs node for reading temperature</string>
     <string name="system_ui_statusbar_battery_detail_at_right_title">Display on the right</string>
     <string name="system_ui_statusbar_battery_detail_temp_decimal_title">Temperature is always displayed as a decimal</string>
     <string name="system_ui_statusbar_battery_detail_positive_title">Current value is always positive</string>
@@ -743,6 +746,11 @@
     <string name="array_hide_unit_all">Hide all</string>
     <string name="array_hide_unit_temp">Hide temperature unit</string>
     <string name="array_hide_unit_power_current">Hide current and power unit</string>
+    <string name="array_temp_source_battery">Battery</string>
+    <string name="array_temp_source_cpu">CPU (Highest core)</string>
+    <string name="array_temp_source_gpu">GPU</string>
+    <string name="array_temp_source_shell">Device shell / Skin</string>
+    <string name="array_temp_source_custom">Custom node</string>
     <string name="system_ui_statusbar_iconmanage_wifi_title">Wi-Fi</string>
     <string name="system_ui_statusbar_iconmanage_bluetooth_title">Bluetooth</string>
     <string name="system_ui_statusbar_iconmanage_mobile_title">Mobile network</string>
@@ -1480,6 +1488,8 @@
     <string name="miui_package_installer_disable_cloud_check">Block cloud config fetch</string>
     <string name="miui_package_installer_disable_cloud_check_desc">Intercepts cloud configuration requests during app installation and spoofs an empty response. This improves loading speed and bypasses offline installation restrictions</string>
     <string name="miui_package_installer_safe_model_tip">Disable the security guard prompt</string>
+    <string name="miui_package_installer_hide_safe_review_tip">Hide the Xiaomi security review reminder</string>
+    <string name="miui_package_installer_hide_safe_review_tip_desc">Hide the reminder that the app has not been reviewed by Xiaomi</string>
     <string name="miui_package_installer_count_checking">Disable frequently installed app check</string>
     <string name="miui_package_installer_update_system_app">Remove system app installation restrictions</string>
     <string name="miui_package_installer_update_system_app_desc">Allow any non-system channel to install system apps</string>
@@ -1622,7 +1632,7 @@
     <string name="security_center_unlock_enhance_contours">Unlock Enhanced contours</string>
     <string name="security_center_unlock_s_resolution">Unlock Super resolution</string>
     <string name="security_center_remove_vb_temp_limit">Remove image enhancement temperature limit</string>
-    <string name="security_center_remove_vb_temp_limit_summary">When the temperature is too high, features such as “Ultra HD Playback” and “Video Quality Enhancement” will no longer be automatically disabled. Continuing to use these features when the temperature is too high may cause the device to overheat severely. This software assumes no liability, meow.</string>
+    <string name="security_center_remove_vb_temp_limit_summary">When the temperature is too high, features such as “Ultra HD Playback” and “Video Quality Enhancement” will no longer be automatically disabled. Continuing to use these features when the temperature is too high may cause the device to overheat severely.</string>
     <string name="security_center_hide_sidebar">Hide sidebar</string>
     <string name="security_center_leave_open">Leave the slide unfolded</string>
     <string name="security_center_sidebar_show_suggest">Disable show suggest apps</string>
@@ -1926,4 +1936,13 @@
     <string name="home_layout_medium_folder_horizontal_scale_desc">A medium folder is a 3x1 folder</string>
     <string name="home_layout_medium_folder_vertical_scale_title">Vertical 3×1 medium folder scale</string>
     <string name="home_layout_medium_folder_vertical_scale_desc">The Chinese name pays tribute to medium foldable phones</string>
+    <string name="carlink">CarWith</string>
+    <string name="carlink_experience_apps_category">Experience apps</string>
+    <string name="carlink_experience_apps_enable">Unlock custom experience apps</string>
+    <string name="carlink_experience_apps_enable_desc">Assign installed apps to a real CarWith appMode. Mode 6 is recommended; some apps may not support embedding and may show a black screen.</string>
+    <string name="carlink_experience_apps_mode_6">Experience apps · appMode 6 (recommended)</string>
+    <string name="carlink_experience_apps_mode_4">Experience apps · appMode 4</string>
+    <string name="carlink_experience_apps_mode_7">Window cast apps · appMode 7</string>
+    <string name="carlink_experience_apps_empty">No apps selected</string>
+    <string name="carlink_experience_apps_count">%1$d apps selected</string>
 </resources>

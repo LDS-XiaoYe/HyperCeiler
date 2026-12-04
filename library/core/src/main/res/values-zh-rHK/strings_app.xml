@@ -1285,6 +1285,8 @@
     <string name="miui_package_installer_disable_ad">禁用推廣</string>
     <string name="miui_package_installer_install_risk">禁用風險檢測</string>
     <string name="miui_package_installer_safe_model_tip">禁用安全守護提示</string>
+    <string name="miui_package_installer_hide_safe_review_tip">隱藏小米安全審核提醒</string>
+    <string name="miui_package_installer_hide_safe_review_tip_desc">隱藏安裝頁面「該應用程式未經小米安全審核」的提醒</string>
     <string name="miui_package_installer_count_checking">禁用頻繁安裝應用程式檢查</string>
     <string name="miui_package_installer_update_system_app">解除系統應用程式安裝限制</string>
     <string name="miui_package_installer_update_system_app_desc">允許任何非系統渠道安裝系統應用程式</string>
@@ -1420,7 +1422,7 @@
     <string name="security_center_unlock_enhance_contours">解鎖影像輪廓增強</string>
     <string name="security_center_unlock_s_resolution">解鎖極清播放</string>
     <string name="security_center_remove_vb_temp_limit">移除畫質提升溫度限制</string>
-    <string name="security_center_remove_vb_temp_limit_summary">溫度過高時不再自動禁用「極清播放」「畫質提升」等功能，溫度過高繼續使用這些功能可能會導致設備嚴重過熱，本軟件不擔責喵</string>
+    <string name="security_center_remove_vb_temp_limit_summary">溫度過高時不再自動禁用「極清播放」「畫質提升」等功能，溫度過高繼續使用這些功能可能會導致設備嚴重過熱。</string>
     <string name="security_center_hide_sidebar">隱藏側邊欄</string>
     <string name="security_center_leave_open">保留側滑展開</string>
     <string name="security_center_sidebar_show_suggest">禁止展示推薦應用程式</string>
