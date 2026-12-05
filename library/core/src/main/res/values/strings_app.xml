@@ -714,9 +714,9 @@
     <string name="system_ui_status_bar_battery_style_font_size">Battery percentage font size</string>
     <string name="system_ui_status_bar_battery_style_font_mark_size">Battery percentage symbol font size</string>
     <string name="system_ui_status_bar_battery_style_vertical_offset">Up and down offset of battery percentage symbol</string>
-    <string name="system_ui_statusbar_battery_detail">Battery info</string>
-    <string name="system_ui_statusbar_battery_detail_title">Display battery info</string>
-    <string name="system_ui_statusbar_battery_detail_enable">Display battery info</string>
+    <string name="system_ui_statusbar_battery_detail">Hardware indicator</string>
+    <string name="system_ui_statusbar_battery_detail_title">Hardware indicator</string>
+    <string name="system_ui_statusbar_battery_detail_enable">Enable hardware indicator</string>
     <string name="system_ui_statusbar_battery_detail_content_title">Display content</string>
     <string name="system_ui_statusbar_battery_detail_hide_unit_title">Hide unit</string>
     <string name="system_ui_statusbar_battery_detail_temp_source_title">Temperature source</string>
@@ -725,6 +725,7 @@
     <string name="system_ui_statusbar_battery_detail_at_right_title">Display on the right</string>
     <string name="system_ui_statusbar_battery_detail_temp_decimal_title">Temperature is always displayed as a decimal</string>
     <string name="system_ui_statusbar_battery_detail_positive_title">Current value is always positive</string>
+    <string name="system_ui_statusbar_battery_detail_watt_positive_title">Wattage value is always positive</string>
     <string name="system_ui_statusbar_battery_detail_fix_current_ratio_title">Fix current value ratio on some devices</string>
     <string name="system_ui_statusbar_battery_detail_single_row_title">Display in single row</string>
     <string name="system_ui_statusbar_battery_detail_reverse_order_title">Reverse order</string>
@@ -842,6 +843,8 @@
     <string name="system_ui_statusbar_clock_editor_p">Status bar date clock format</string>
     <string name="system_ui_disable_clock_synch">Don\'t sync status bar clock settings</string>
     <string name="system_ui_disable_clock_synch_desc">The big Notification shade clock is no longer synchronized with the status bar clock format</string>
+    <string name="system_ui_statusbar_clock_transition_anim">Optimize clock content transition animation</string>
+    <string name="system_ui_statusbar_clock_transition_anim_desc">Experimental feature, may cause significant performance overhead or other issues</string>
     <string name="system_ui_statusbar_clock_show">Show</string>
     <string name="system_ui_statusbar_clock_layout_s">Status bar clock</string>
     <string name="system_ui_statusbar_clock_layout_b">Notification shade big clock</string>
