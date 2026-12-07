@@ -60,12 +60,27 @@ public final class HomeLayoutNativeEndpointOS4 {
     private static final long FREEFORM_SHORTCUT_POLICY = 16;
     private static final long SHORTCUT_ACTION_POLICIES = SHARE_APK_POLICY | FREEFORM_SHORTCUT_POLICY;
     private static final String DESCRIPTOR = "android.view.IWindowManager";
-    // LSPosed's remote preference copy can go stale after an APK or daemon restart.
-    // Read the physical settings on startup and invalidation, never to renew an idle lease.
-    private static final String MODULE_PACKAGE = "com.sevtinge.hyperceiler";
-    private static final String PREFS_AUTHORITY = MODULE_PACKAGE + ".provider.sharedprefs";
+    /**
+     * Where the current values come from.
+     *
+     * This endpoint runs in system_server, which cannot read the module's own preference file
+     * (the app's data directory is not readable from here), so a file-based read silently falls
+     * back to the LSPosed snapshot - and that snapshot only carries values that were pushed while
+     * the module app was connected to its service, which is why a switch flipped in the settings
+     * page used to have no effect until much later.
+     *
+     * The reliable source is the module app itself: it exposes the very same preferences through
+     * its provider, and reading our own file is something it can always do. A background thread
+     * pulls those values into a cache so that the launcher's synchronous transaction never waits
+     * on a binder call. A refresh can start the module app, so idle refreshes must be sparse.
+     */
+    private static final String PREFS_AUTHORITY = "com.sevtinge.hyperceiler.provider.sharedprefs";
+    private static final String PREFS_CHANGES_URI = "content://" + PREFS_AUTHORITY + "/pref";
+    // ContentObserver pushes preference writes immediately; periodic fallback only runs when
+    // observer registration is unavailable, avoiding waking the module app every 1.5s while idle.
+    private static final long PREFS_REFRESH_MS = 60_000L;
     private static final long INITIAL_RETRY_MS = 1500;
-    private static final int MAX_RETRIES = 3;
+    private static final long MAX_REFRESH_BACKOFF_MS = 30_000L;
     private static final long CHANGE_MIN_INTERVAL_NS = 150_000_000L;
     private static final String TAG = "HyperCeiler.HomeLayoutEndpoint";
     private static volatile java.util.Map<String, Object> cachedValues;
@@ -76,8 +91,14 @@ public final class HomeLayoutNativeEndpointOS4 {
     private static volatile boolean observing;
     private static Thread refresher;
     private static volatile boolean paused;
+    private static volatile long lastPkgCheckAtNanos;
+    private static volatile boolean lastPkgEnabled = true;
+    private static final long PKG_CHECK_INTERVAL_NANOS = 2_000_000_000L;
+    private static final String MODULE_PACKAGE = "com.sevtinge.hyperceiler";
     private static long refreshEpoch;
     private static long notificationVersion;
+    private static volatile boolean acceptsRetryRequests;
+    private static boolean retryRequested;
     private static long refreshTicket;
     private static long combinedEpoch;
     private static long combinedRevision;
@@ -134,6 +155,7 @@ public final class HomeLayoutNativeEndpointOS4 {
         if (data.dataAvail() != 0 || binder == null || !OBSERVER_DESCRIPTOR.equals(binder.getInterfaceDescriptor()))
             throw new IllegalArgumentException("Invalid configuration observer");
         ensureRefresher();
+        requestRetry();
         boolean registered = false;
         synchronized (configObservers) {
             if (observing && !paused) {
@@ -199,6 +221,7 @@ public final class HomeLayoutNativeEndpointOS4 {
     private static boolean isLayoutChange(Uri uri) {
         if (uri == null) return true; // A broad invalidation must never be dropped.
         final String path = uri.toString();
+        if (PREFS_CHANGES_URI.equals(path)) return true;
         final int slash = path.lastIndexOf('/');
         final String segment = path.substring(slash + 1);
         final String key = segment.startsWith("prefs_key_")
@@ -240,12 +263,171 @@ public final class HomeLayoutNativeEndpointOS4 {
         }
     }
 
+    private static ContentObserver registerObserver(ContentResolver resolver, long epoch) {
+        final ContentObserver observer = new ContentObserver(null) {
+            @Override public void onChange(boolean selfChange, Uri uri) {
+                if (isLayoutChange(uri)) invalidatePreferences(epoch, false);
+            }
+        };
+        resolver.registerContentObserver(Uri.parse(PREFS_CHANGES_URI), true, observer);
+        return observer;
+    }
+
+    static boolean canRequestRetry() {
+        return acceptsRetryRequests && !paused;
+    }
+
+    static void requestRetry() {
+        if (!canRequestRetry()) return;
+        synchronized (refresherLock) {
+            if (!canRequestRetry() || retryRequested) return;
+            retryRequested = true;
+            refresherLock.notifyAll();
+        }
+    }
+
     private static void ensureRefresher() {
         restoreProviderSnapshot();
         synchronized (refresherLock) {
             if (refresher != null || paused) return;
             final long epoch = refreshEpoch;
-            refresher = new Thread(() -> watchPreferences(epoch), "hc-layout-prefs");
+            refresher = new Thread(() -> {
+                ContentResolver resolver = null;
+                ContentObserver observer = null;
+                Context watchedContext = null;
+                final BroadcastReceiver packageObserver = new BroadcastReceiver() {
+                    @Override public void onReceive(Context receiverContext, Intent intent) {
+                        final Uri packageUri = intent.getData();
+                        if (packageUri == null || !MODULE_PACKAGE.equals(packageUri.getSchemeSpecificPart())) return;
+                        final String action = intent.getAction();
+                        final boolean dataRemoved = Intent.ACTION_PACKAGE_DATA_CLEARED.equals(action)
+                            || (Intent.ACTION_PACKAGE_REMOVED.equals(action)
+                                && !intent.getBooleanExtra(Intent.EXTRA_REPLACING, false));
+                        invalidatePreferences(epoch, dataRemoved);
+                    }
+                };
+                long retry = INITIAL_RETRY_MS;
+                long lastQueryAtNanos = 0;
+                try {
+                    for (;;) {
+                        synchronized (refresherLock) {
+                            if (paused || refreshEpoch != epoch) return;
+                            // Slider drags may emit dozens of writes per second. Coalesce them
+                            // without delaying the first write or making the UI wait for release.
+                            if (lastQueryAtNanos != 0) {
+                                final long remaining = CHANGE_MIN_INTERVAL_NS
+                                    - (System.nanoTime() - lastQueryAtNanos);
+                                if (remaining > 0) {
+                                    refresherLock.wait(Math.max(1, (remaining + 999_999) / 1_000_000));
+                                    continue;
+                                }
+                            }
+                        }
+                        if (observer == null) {
+                            try {
+                                final android.content.Context context =
+                                    com.sevtinge.hyperceiler.libhook.utils.api.ContextUtils.getContextNoError(
+                                        com.sevtinge.hyperceiler.libhook.utils.api.ContextUtils.FlAG_ONLY_ANDROID);
+                                if (context != null) {
+                                    if (watchedContext == null) {
+                                        try {
+                                            final IntentFilter packages = new IntentFilter();
+                                            packages.addAction(Intent.ACTION_PACKAGE_ADDED);
+                                            packages.addAction(Intent.ACTION_PACKAGE_REPLACED);
+                                            packages.addAction(Intent.ACTION_PACKAGE_REMOVED);
+                                            packages.addAction(Intent.ACTION_PACKAGE_DATA_CLEARED);
+                                            packages.addDataScheme("package");
+                                            context.registerReceiver(packageObserver, packages, Context.RECEIVER_NOT_EXPORTED);
+                                            watchedContext = context;
+                                        } catch (RuntimeException | LinkageError unavailable) {
+                                            // The provider observer can still revoke changed settings.
+                                        }
+                                    }
+                                    resolver = context.getContentResolver();
+                                }
+                                if (resolver != null) {
+                                    observer = registerObserver(resolver, epoch);
+                                    synchronized (refresherLock) {
+                                        if (paused || refreshEpoch != epoch) return;
+                                        observing = true;
+                                    }
+                                }
+                            } catch (RuntimeException | Error unavailable) {
+                                // A broken content service must not crash system_server's worker.
+                            }
+                        }
+                        final long beforeQuery;
+                        synchronized (refresherLock) {
+                            if (paused || refreshEpoch != epoch) return;
+                            retryRequested = false;
+                            acceptsRetryRequests = true;
+                            beforeQuery = notificationVersion;
+                        }
+                        final boolean success = refreshFromProvider();
+                        final boolean firstFailure = !success && retry == INITIAL_RETRY_MS;
+                        lastQueryAtNanos = System.nanoTime();
+                        final long period;
+                        if (success) {
+                            retry = INITIAL_RETRY_MS;
+                            period = observer == null ? INITIAL_RETRY_MS : PREFS_REFRESH_MS;
+                        } else {
+                            retry = Math.min(retry * 2, MAX_REFRESH_BACKOFF_MS);
+                            period = retry;
+                        }
+                        synchronized (refresherLock) {
+                            if (paused || refreshEpoch != epoch) return;
+                            acceptsRetryRequests = !success || observer == null;
+                            if (!acceptsRetryRequests) retryRequested = false;
+                            // A write during the query needs a new whole-file revision now.
+                            if (notificationVersion != beforeQuery) continue;
+                            if (success && observer != null) {
+                                while (!paused && refreshEpoch == epoch && notificationVersion == beforeQuery) {
+                                    refresherLock.wait();
+                                }
+                            } else {
+                                // Provider/observer recovery runs on demand via authenticated requests or pref notifications.
+                                final long retryAt = lastQueryAtNanos + (firstFailure ? 0 : period * 1_000_000L);
+                                while (!paused && refreshEpoch == epoch && notificationVersion == beforeQuery) {
+                                    if (!retryRequested) {
+                                        refresherLock.wait();
+                                    } else {
+                                        final long remaining = retryAt - System.nanoTime();
+                                        if (remaining <= 0) break;
+                                        refresherLock.wait(Math.max(1, (remaining + 999_999) / 1_000_000));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } catch (InterruptedException cancelled) {
+                    Thread.currentThread().interrupt();
+                } finally {
+                    boolean retired = false;
+                    synchronized (refresherLock) {
+                        if (refreshEpoch == epoch) {
+                            observing = false;
+                            invalidateCombinedLocked();
+                            retired = true;
+                        }
+                    }
+                    if (retired) notifyConfigObservers(true);
+                    if (watchedContext != null) {
+                        try { watchedContext.unregisterReceiver(packageObserver); }
+                        catch (RuntimeException unavailable) { /* Retiring the package watch. */ }
+                    }
+                    if (resolver != null && observer != null) {
+                        try { resolver.unregisterContentObserver(observer); }
+                        catch (RuntimeException | Error unavailable) { /* Retiring after provider death. */ }
+                    }
+                    synchronized (refresherLock) {
+                        if (Thread.currentThread().equals(refresher)) {
+                            acceptsRetryRequests = false;
+                            retryRequested = false;
+                            refresher = null;
+                        }
+                    }
+                }
+            }, "hc-layout-prefs");
             refresher.setDaemon(true);
             refresher.start();
         }
@@ -268,111 +450,6 @@ public final class HomeLayoutNativeEndpointOS4 {
         if (revoked) notifyConfigObservers(false);
     }
 
-    private static void watchPreferences(long epoch) {
-        Context context = null;
-        ContentResolver resolver = null;
-        boolean watchingPackage = false;
-        final ContentObserver observer = new ContentObserver(null) {
-            @Override public void onChange(boolean selfChange, Uri uri) {
-                if (isLayoutChange(uri)) invalidatePreferences(epoch, false);
-            }
-        };
-        final BroadcastReceiver packageObserver = new BroadcastReceiver() {
-            @Override public void onReceive(Context receiverContext, Intent intent) {
-                final Uri packageUri = intent.getData();
-                if (packageUri == null || !MODULE_PACKAGE.equals(packageUri.getSchemeSpecificPart())) return;
-                final String action = intent.getAction();
-                final boolean dataRemoved = Intent.ACTION_PACKAGE_DATA_CLEARED.equals(action)
-                    || (Intent.ACTION_PACKAGE_REMOVED.equals(action)
-                        && !intent.getBooleanExtra(Intent.EXTRA_REPLACING, false));
-                invalidatePreferences(epoch, dataRemoved);
-            }
-        };
-        try {
-            // Register before the initial query so a concurrent edit or package change cannot be
-            // missed. Waiting for Android's context performs no calls to the module process.
-            while (context == null) {
-                context = systemContext();
-                if (context == null) Thread.sleep(INITIAL_RETRY_MS);
-            }
-            final IntentFilter packages = new IntentFilter();
-            packages.addAction(Intent.ACTION_PACKAGE_ADDED);
-            packages.addAction(Intent.ACTION_PACKAGE_REPLACED);
-            packages.addAction(Intent.ACTION_PACKAGE_REMOVED);
-            packages.addAction(Intent.ACTION_PACKAGE_DATA_CLEARED);
-            packages.addDataScheme("package");
-            context.registerReceiver(packageObserver, packages, Context.RECEIVER_NOT_EXPORTED);
-            watchingPackage = true;
-            resolver = context.getContentResolver();
-            resolver.registerContentObserver(
-                Uri.parse("content://" + PREFS_AUTHORITY + "/pref"), true, observer);
-            synchronized (refresherLock) {
-                if (paused || refreshEpoch != epoch) return;
-                observing = true;
-            }
-
-            long attemptedVersion = -1;
-            long lastQueryAtNanos = 0;
-            int retries = 0;
-            boolean success = false;
-            for (;;) {
-                synchronized (refresherLock) {
-                    if (paused || refreshEpoch != epoch) return;
-                    if (notificationVersion == attemptedVersion) {
-                        if (success || retries == MAX_RETRIES) {
-                            refresherLock.wait();
-                            continue;
-                        }
-                        final long elapsed = System.nanoTime() - lastQueryAtNanos;
-                        final long remaining = ((INITIAL_RETRY_MS << retries) * 1_000_000L) - elapsed;
-                        if (remaining > 0) {
-                            refresherLock.wait((remaining + 999_999L) / 1_000_000L);
-                            continue;
-                        }
-                        ++retries;
-                    } else {
-                        // Coalesce slider edits without missing a notification during the read.
-                        final long remaining = CHANGE_MIN_INTERVAL_NS
-                            - (System.nanoTime() - lastQueryAtNanos);
-                        if (lastQueryAtNanos != 0 && remaining > 0) {
-                            refresherLock.wait((remaining + 999_999L) / 1_000_000L);
-                            continue;
-                        }
-                        attemptedVersion = notificationVersion;
-                        retries = 0;
-                    }
-                }
-                success = refreshFromProvider();
-                lastQueryAtNanos = System.nanoTime();
-            }
-        } catch (InterruptedException cancelled) {
-            Thread.currentThread().interrupt();
-        } catch (RuntimeException | LinkageError unavailable) {
-            com.sevtinge.hyperceiler.common.log.ModuleLog.w(TAG, "Configuration observer unavailable", unavailable);
-        } finally {
-            boolean retired = false;
-            synchronized (refresherLock) {
-                if (refreshEpoch == epoch) {
-                    observing = false;
-                    invalidateCombinedLocked();
-                    retired = true;
-                }
-            }
-            if (retired) notifyConfigObservers(true);
-            if (resolver != null) {
-                try { resolver.unregisterContentObserver(observer); }
-                catch (RuntimeException unavailable) { /* The observer is being retired. */ }
-            }
-            if (watchingPackage) {
-                try { context.unregisterReceiver(packageObserver); }
-                catch (RuntimeException unavailable) { /* The receiver is being retired. */ }
-            }
-            synchronized (refresherLock) {
-                if (refresher == Thread.currentThread()) refresher = null;
-            }
-        }
-    }
-
     /** Pause before the entry captures cross-generation state, never under WMS locks. */
     public static boolean pauseForHotReload() {
         final Thread worker;
@@ -380,6 +457,8 @@ public final class HomeLayoutNativeEndpointOS4 {
             paused = true;
             ++refreshEpoch; // A query already in flight must not publish after retirement.
             observing = false;
+            acceptsRetryRequests = false;
+            retryRequested = false;
             invalidateCombinedLocked();
             worker = refresher;
             if (worker != null) worker.interrupt();
@@ -401,10 +480,11 @@ public final class HomeLayoutNativeEndpointOS4 {
     }
 
     /** A missing provider revision is NOT an authoritative zero/default native configuration. */
-    private static Snapshot readReadyPreferences() {
+    static Snapshot readReadyPreferences() {
         ensureRefresher();
-        final java.util.Map<String, Object> values = cachedValues;
-        return values == null ? null : decodeLayout(values);
+        requestRetry();
+        if (cachedValues == null) return null;
+        return readPreferences();
     }
 
     /** One Binder query / one physical settings revision, including an explicit empty reset. */
@@ -763,13 +843,21 @@ public final class HomeLayoutNativeEndpointOS4 {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         if (uid < 10000 || pid <= 0 || !verifier.isLauncher(uid, pid)) return -1;
+        requestRetry();
         return readHyosFlags();
     }
 
     static int readHyosFlags() {
         ensureRefresher();
+        requestRetry();
         final PublishedSnapshot value = combinedPublished;
-        if (leaseDeadline(value, SystemClock.elapsedRealtimeNanos()) == 0) return -1;
+        if (observing && !isModulePackageEnabled()) {
+            synchronized (refresherLock) {
+                if (combinedPublished == value) invalidateCombinedLocked();
+            }
+            return -1;
+        }
+        if (effectiveCombinedDeadline(value, SystemClock.elapsedRealtimeNanos()) == 0) return -1;
         final int flags = deriveHyosFlags(value.values(), value.reason(), value.framework())
             & ~(HYOS_SHORTCUT_MENU | HYOS_SHORTCUT_ACTIONS);
         return combinedPublished == value && !paused ? flags : -1;
@@ -779,13 +867,13 @@ public final class HomeLayoutNativeEndpointOS4 {
     public static int recentsHapticProfileWord() {
         ensureRefresher();
         final PublishedSnapshot value = combinedPublished;
-        return leaseDeadline(value, SystemClock.elapsedRealtimeNanos()) != 0
+        return effectiveCombinedDeadline(value, SystemClock.elapsedRealtimeNanos()) != 0
             ? value.haptic() : -1;
     }
     public static com.sevtinge.hyperceiler.libhook.provider.HomeRecentsHapticPrefs.Profile recentsHapticProfile() {
         ensureRefresher();
         final PublishedSnapshot value=combinedPublished;
-        if(leaseDeadline(value,SystemClock.elapsedRealtimeNanos())==0)return null;
+        if(effectiveCombinedDeadline(value,SystemClock.elapsedRealtimeNanos())==0)return null;
         var base=com.sevtinge.hyperceiler.libhook.provider.HomeRecentsHapticPrefs.decodeProfile(value.haptic());
         if(base==null)return null;
         return new com.sevtinge.hyperceiler.libhook.provider.HomeRecentsHapticPrefs.Profile(base.enabled(),base.close(),base.type(),base.strength(),
@@ -825,6 +913,7 @@ public final class HomeLayoutNativeEndpointOS4 {
         final int pid = Binder.getCallingPid();
         if (uid < 10000 || pid <= 0 || !verifier.isLauncher(uid, pid))
             return unavailableCombined(null);
+        requestRetry();
         return readCombinedSnapshot();
     }
 
@@ -843,8 +932,8 @@ public final class HomeLayoutNativeEndpointOS4 {
     private static CombinedSnapshot tryReadCombinedSnapshot() {
         final PublishedSnapshot value = combinedPublished;
         final long now = SystemClock.elapsedRealtimeNanos();
-        final long deadline = leaseDeadline(value, now);
-        if (deadline == 0) return unavailableCombined(value);
+        final long deadline = effectiveCombinedDeadline(value, now);
+        if (deadline <= 0) return unavailableCombined(value);
         final int flags = deriveHyosFlags(value.values(), value.reason(), value.framework());
         final long finished = SystemClock.elapsedRealtimeNanos();
         if (combinedPublished != value || paused) return null;
@@ -859,24 +948,73 @@ public final class HomeLayoutNativeEndpointOS4 {
     public record RecentsBarPreference(boolean available, boolean enabled, long deadline) { }
     public static RecentsBarPreference recentsBarPreference() {
         final PublishedSnapshot value = combinedPublished;
-        final long deadline = leaseDeadline(value, SystemClock.elapsedRealtimeNanos());
-        if (deadline == 0 || !value.values().containsKey(HomeLayoutPrefsSnapshot.RECENTS_BAR_KEY))
+        final long now = SystemClock.elapsedRealtimeNanos();
+        final long deadline = effectiveCombinedDeadline(value, now);
+        if (deadline <= 0
+            || !value.values().containsKey(HomeLayoutPrefsSnapshot.RECENTS_BAR_KEY))
             return new RecentsBarPreference(false, false, 0);
         final int flags = deriveHyosFlags(value.values(), value.reason(), value.framework());
-        if (combinedPublished != value || paused || SystemClock.elapsedRealtimeNanos() >= deadline)
+        final long finished = SystemClock.elapsedRealtimeNanos();
+        if (combinedPublished != value || paused || finished < now || finished >= deadline)
             return new RecentsBarPreference(false, false, 0);
         return new RecentsBarPreference(true, (flags & HYOS_ALLOWED) != 0
             && readBoolean(value.values(), HomeLayoutPrefsSnapshot.RECENTS_BAR_KEY, false), deadline);
     }
 
-    private static long leaseDeadline(PublishedSnapshot value, long now) {
-        if (value == null || paused || value.values() == null || now <= 0
-            || now > Long.MAX_VALUE - HYOS_MAX_SNAPSHOT_AGE_NANOS
-            || now < value.deadline() - HYOS_MAX_SNAPSHOT_AGE_NANOS) return 0;
-        // The observer revokes the revision before re-reading changed settings. The lease still
-        // bounds a client if WMS or the observer stops serving replies; a lease is never restored.
-        if (value.observed()) return now + HYOS_MAX_SNAPSHOT_AGE_NANOS;
-        return now < value.deadline() ? value.deadline() : 0;
+    private static long effectiveCombinedDeadline(PublishedSnapshot value, long now) {
+        if (isCombinedLeaseLive(value, now)) return value.deadline();
+        if (observing && !paused && value != null && value.values() != null && value.observed()
+            && now > 0 && now <= Long.MAX_VALUE - HYOS_MAX_SNAPSHOT_AGE_NANOS
+            && now >= value.deadline() - HYOS_MAX_SNAPSHOT_AGE_NANOS) {
+            if (!isModulePackageEnabled()) {
+                synchronized (refresherLock) {
+                    if (combinedPublished == value) invalidateCombinedLocked();
+                }
+                return 0;
+            }
+            return now + HYOS_MAX_SNAPSHOT_AGE_NANOS;
+        }
+        return 0;
+    }
+
+    private static boolean isModulePackageEnabled() {
+        final long now = System.nanoTime();
+        if (lastPkgCheckAtNanos != 0 && now - lastPkgCheckAtNanos < PKG_CHECK_INTERVAL_NANOS) {
+            return lastPkgEnabled;
+        }
+        boolean enabled = true;
+        try {
+            final android.content.Context context =
+                com.sevtinge.hyperceiler.libhook.utils.api.ContextUtils.getContextNoError(
+                    com.sevtinge.hyperceiler.libhook.utils.api.ContextUtils.FlAG_ONLY_ANDROID);
+            if (context != null) {
+                final Object pm = context.getPackageManager();
+                if (pm != null) {
+                    final java.lang.reflect.Method getAppInfo = pm.getClass().getMethod(
+                        "getApplicationInfo", String.class, int.class);
+                    final Object info = getAppInfo.invoke(pm, MODULE_PACKAGE, 0);
+                    if (info != null) {
+                        enabled = info.getClass().getField("enabled").getBoolean(info);
+                    }
+                }
+            }
+        } catch (NoSuchMethodException | NoSuchFieldException | IllegalAccessException stubUnavailable) {
+            enabled = true;
+        } catch (java.lang.reflect.InvocationTargetException target) {
+            final Throwable cause = target.getCause();
+            enabled = cause == null
+                || !"android.content.pm.PackageManager$NameNotFoundException".equals(cause.getClass().getName());
+        } catch (RuntimeException | Error ignored) {
+            enabled = true;
+        }
+        lastPkgEnabled = enabled;
+        lastPkgCheckAtNanos = now;
+        return enabled;
+    }
+
+    private static boolean isCombinedLeaseLive(PublishedSnapshot value, long now) {
+        return value != null && !paused && value.values() != null && now > 0
+            && now < value.deadline() && value.deadline() - now <= HYOS_MAX_SNAPSHOT_AGE_NANOS;
     }
 
     private static boolean validCombinedLayout(Snapshot value) {

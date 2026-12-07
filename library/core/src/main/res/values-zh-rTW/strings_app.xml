@@ -772,6 +772,8 @@
     <string name="system_ui_statusbar_clock_editor_b">通知欄大時鐘格式</string>
     <string name="system_ui_statusbar_clock_editor_n">通知欄迷你時鐘格式</string>
     <string name="system_ui_statusbar_clock_style_f">狀態欄時鐘排列</string>
+    <string name="system_ui_statusbar_clock_avoid_island">自動避讓超級島</string>
+    <string name="system_ui_statusbar_clock_avoid_island_desc">逐步回退內容，設定固定寬度後不生效</string>
     <string name="system_ui_status_bar_strong_toast_layout">佈局</string>
     <string name="system_ui_status_bar_strong_toast_text">訊息</string>
     <string name="system_ui_status_bar_strong_toast_test">除錯</string>
@@ -1707,4 +1709,7 @@
     <string name="carlink_experience_apps_mode_7">視窗投放應用 · appMode 7</string>
     <string name="carlink_experience_apps_empty">尚未選擇應用</string>
     <string name="carlink_experience_apps_count">已選擇 %1$d 個應用</string>
+    <string name="carlink_map_category">地圖</string>
+    <string name="carlink_prefer_phone_map">強制使用手機版地圖</string>
+    <string name="carlink_prefer_phone_map_desc">從 CarWith 地圖候選中隱藏已安裝的車機版地圖，優先使用高德地圖、百度地圖和騰訊地圖的手機版。切換後需重新啟動 CarWith。</string>
 </resources>

@@ -2,7 +2,9 @@ package android.content;
 import java.util.*;import java.util.concurrent.atomic.*;import android.database.*;import com.sevtinge.hyperceiler.libhook.provider.*;
 public class ContentResolver {
  private static volatile ContentObserver observer;
+ public static volatile boolean observeWeather;
  public void registerContentObserver(android.net.Uri uri,boolean descendants,ContentObserver candidate) {
+  if(!observeWeather)throw new UnsupportedOperationException("observer unavailable in this case");
   if(!descendants)throw new AssertionError("pref observer must include key descendants");
   observer=candidate;
  }

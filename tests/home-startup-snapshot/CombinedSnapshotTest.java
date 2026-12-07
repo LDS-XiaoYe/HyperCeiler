@@ -134,17 +134,16 @@ public final class CombinedSnapshotTest {
   run("oneway trailing payload never gets authorization",()->{publish(prefs("allow_hook",true));inactive(endpoint().receiveCombinedSnapshot(new Parcel(DESC),1),0);inactive(endpoint().receiveCombinedSnapshot(new Parcel(DESC,7),0),0);});
   for(int[] id:new int[][]{{9999,42},{10100,0},{10100,-1},{10101,42},{10100,43}})run("caller auth required "+Arrays.toString(id),()->{publish(prefs("allow_hook",true));Binder.setCallingIdentityForTest(id[0],id[1]);inactive(read(),0);});
   run("default production verifier rejects non-Home process",()->{publish(prefs("allow_hook",true));Binder.setCallingIdentityForTest(10100,(int)ProcessHandle.current().pid());inactive(new HomeLayoutNativeEndpointOS4().receiveCombinedSnapshot(new Parcel(DESC),0),0);});
-  run("watched publication renews a short lease without waking the Provider",()->{
-   set("refresher",null);ContentResolver.values=prefs("allow_hook",true);
+  run("prefetch worker keeps lease live via observer without idle polling",()->{
+   set("refresher",null);SystemClock.source=System::nanoTime;ContentResolver.values=prefs("allow_hook",true);
    Gate invalidation=new Gate();
    HomeLayoutNativeEndpointOS4.startCombinedPrefetch();
    try {
     long until=System.nanoTime()+TimeUnit.SECONDS.toNanos(2);
     while(read().available()==0&&System.nanoTime()<until)Thread.sleep(20);
-    var initial=read();eq(initial.flags(),1);eq(ContentResolver.queries.get(),1);
-    now.addAndGet(TimeUnit.SECONDS.toNanos(6));
-    var renewed=read();eq(renewed.flags(),1);eq(renewed.revision(),initial.revision());
-    eq(renewed.deadline(),now.get()+TimeUnit.SECONDS.toNanos(5));eq(ContentResolver.queries.get(),1);
+    eq(ContentResolver.queries.get(),1);eq(read().flags(),1);
+    Thread.sleep(5200);
+    eq(ContentResolver.queries.get(),1);eq(read().flags(),1);
     ContentResolver.values=prefs("allow_hook",false);ContentResolver.afterSnapshot=invalidation::block;
     ContentResolver.signalChange("content://com.sevtinge.hyperceiler.provider.sharedprefs/pref/boolean/allow_hook");
     invalidation.entered();inactive(read(),0);invalidation.release.countDown();
