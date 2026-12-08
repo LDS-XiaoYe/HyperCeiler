@@ -33,6 +33,7 @@ import androidx.annotation.Nullable;
 
 import com.sevtinge.hyperceiler.common.log.XposedLog;
 import com.sevtinge.hyperceiler.common.utils.prefs.PrefsChangeObserver;
+import com.sevtinge.hyperceiler.libhook.BuildConfig;
 import com.sevtinge.hyperceiler.libhook.utils.hookapi.dexkit.DexKit;
 import com.sevtinge.hyperceiler.libhook.utils.hookapi.dexkit.IDexKit;
 import com.sevtinge.hyperceiler.libhook.utils.hookapi.dexkit.IDexKitList;
@@ -40,6 +41,7 @@ import com.sevtinge.hyperceiler.libhook.utils.hookapi.dexkit.IDexKitList;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -1025,6 +1027,7 @@ public abstract class BaseHook {
     public static Set<XposedInterface.HookHandle> chainAllMethods(Class<?> clazz, String methodName, XposedInterface.Hooker hooker) {
         Set<XposedInterface.HookHandle> handles = new LinkedHashSet<>();
         for (Method method : Methods.find(clazz).filterByName(methodName).toList()) {
+            if (Modifier.isAbstract(method.getModifiers())) continue;
             handles.add(Hooks.intercept(method, hooker));
         }
         return handles;
@@ -1331,10 +1334,12 @@ public abstract class BaseHook {
      * }</pre>
      */
     protected final void debugProtect(String where, ThrowableRunnable action) {
-        try {
-            action.run();
-        } catch (Throwable t) {
-            debugCallbackError(where, t);
+        if (BuildConfig.BUILD_TYPE == "debug") {
+            try {
+                action.run();
+            } catch (Throwable t) {
+                debugCallbackError(where, t);
+            }
         }
     }
 

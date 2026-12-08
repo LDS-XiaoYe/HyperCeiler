@@ -867,6 +867,8 @@
     <string name="system_ui_control_center_opt_notification_element_background_color">最佳化焦點通知背景混色效果</string>
     <string name="system_ui_control_center_opt_notification_element_background_color_desc">恢復為正常通知背景混色效果</string>
     <string name="system_ui_control_center_qs_brightness_top_value_show_title">顯示亮度值</string>
+    <string name="system_ui_control_center_brightness_icon_toggle_auto">亮度圖示切換自動亮度</string>
+    <string name="system_ui_control_center_brightness_icon_toggle_auto_desc">點按控制中心亮度滑桿圖示以切換自動亮度</string>
     <string name="system_ui_control_center_qs_volume_top_value_show_title">顯示音量值</string>
     <string name="system_ui_control_center_zen_fix">勿擾模式修復</string>
     <string name="system_ui_control_center_zen_fix_desc">修復某些裝置在勿擾模式下仍會響鈴的問題</string>
@@ -946,6 +948,8 @@
     <string name="system_settings_permission_show_app_up">上層權限免翻應用程式列表</string>
     <string name="system_settings_permission_show_app_up_desc">還原舊版行為，直接跳轉對應應用程式「顯示在其他應用程式上層」的權限開關</string>
     <string name="system_settings_permission_accessibility">無障礙服務權限直達</string>
+    <string name="system_settings_permission_accessibility_whitelist">無障礙權限自動授予白名單</string>
+    <string name="system_settings_permission_accessibility_whitelist_desc">名單內的應用程式請求無障礙權限時自動開啟並關閉設定頁面</string>
     <string name="system_settings_develop_title">開發者選項</string>
     <string name="system_settings_apps_freezer">強制顯示暫停執行快取的應用程式</string>
     <string name="system_settings_apps_freezer_more">開啟後可在「開發者選項」中找到此功能，為強制顯示，不保證可用</string>
@@ -967,6 +971,8 @@
     <string name="theme_manager_diable_ads_desc">將「猜你喜歡」的廣告替換為空白卡片，其餘位置的廣告將完全移除</string>
     <string name="theme_manager_allow_download_more">無需登入即可允許更多下載</string>
     <string name="theme_manager_allow_download_more_desc">無需登入即可下載超過 10 個項目</string>
+    <string name="theme_manager_force_video_wallpaper_loop">影片桌布強制循環</string>
+    <string name="theme_manager_force_video_wallpaper_loop_desc">強制影片桌布循環播放，不受檔案名稱標記限制 (適用於平板等裝置)</string>
     <!--remotecontroller-->
     <string name="remotecontroller">萬能遙控</string>
     <string name="remotecontroller_disable_ad">停用廣告</string>
@@ -1324,6 +1330,7 @@
     <string name="miui_package_installer_modify">淨化頁面</string>
     <string name="miui_package_installer_disable_ad">停用推廣</string>
     <string name="miui_package_installer_install_risk">停用風險檢測</string>
+    <string name="miui_package_installer_disable_registration_check">停用 ICP 備案提示</string>
     <string name="miui_package_installer_disable_cloud_check">阻斷雲端設定下發</string>
     <string name="miui_package_installer_disable_cloud_check_desc">攔截應用程式安裝時的雲端設定請求並偽造空回應,可提升載入速度並繞過斷網環境下的安裝限制與彈跳視窗</string>
     <string name="miui_package_installer_safe_model_tip">停用安全守護提示</string>
@@ -1360,6 +1367,8 @@
     <string name="powerkeeper_prevent_recovery_of_battery_optimization_whitelist">停用恢復電池效能最佳化白名單</string>
     <string name="powerkeeper_disable_get_display_ctrl_code">禁止獲取顯示控制碼</string>
     <string name="powerkeeper_gms_doze_fix">允許 Google Play 服務隨時連接網路</string>
+    <string name="powerkeeper_unlock_cloud_control">解鎖神隱模式雲控更新入口</string>
+    <string name="powerkeeper_unlock_cloud_control_desc">允許在穩定版系統中透過撥號 *#*#76937#*#* 進入神隱模式雲控更新介面</string>
     <!--Screen Recorder-->
     <string name="screenrecorder">螢幕錄製</string>
     <string name="screen_recorder_force_support_playback_capture">強制啟用原生螢幕錄製支援</string>
@@ -1713,4 +1722,6 @@
     <string name="carlink_prefer_phone_map">強制使用手機版地圖</string>
     <string name="carlink_prefer_phone_map_desc">從 CarWith 地圖候選中隱藏已安裝的車機版地圖，優先使用高德地圖、百度地圖和騰訊地圖的手機版。切換後需重新啟動 CarWith。</string>
     <string name="home_os4_framework_label">依賴系統框架</string>
+    <string name="voiceassist_unlock_screen_trans_blacklist">解除螢幕翻譯應用程式黑名單</string>
+    <string name="voiceassist_unlock_screen_trans_blacklist_desc">移除超級小愛螢幕翻譯對微信等應用程式的限制</string>
 </resources>

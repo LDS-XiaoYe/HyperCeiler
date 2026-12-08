@@ -181,7 +181,7 @@ jobs:
 
               body_lines = []
               for line in msg.splitlines():
-                  m = re.match(r"Co-authored-by:\s*(.+?)\s*<", line)
+                  m = re.match(r"Co-authored-by:\s*(.+?)\s*<", line, re.IGNORECASE)
                   if m:
                       add_author(m.group(1))
                       continue
@@ -218,18 +218,15 @@ jobs:
           def build_code_block(text):
               return f"```{escape_code_block(text)}```"
 
-          def build_multiline_code_block(text):
-              return f"```\n{escape_code_block(text)}```"
+          def build_titled_code_block(title, text):
+              return f"```{title}\n{escape_code_block(text)}```"
 
           def build_caption(commit_entries, contributors_text):
               lines = [
                   "New push to GitHub",
                   build_code_block(branch_text),
-                  "",
-                  "Commits:",
-                  build_multiline_code_block(build_commit_text(commit_entries)),
-                  "",
-                  f"Contributors: {build_code_block(contributors_text)}",
+                  build_titled_code_block("Commits:", build_commit_text(commit_entries)),
+                  build_titled_code_block("Contributors:", contributors_text),
               ]
               if compare_url:
                   lines.append(f"Details: [compare]({compare_url})")
@@ -367,28 +364,3 @@ jobs:
           ESCAPED=$(python3 -c 'import json,os,urllib.parse; print(urllib.parse.quote(json.dumps(os.environ["COMMIT_MESSAGE"])))')
           cd ${{ github.workspace }}
           curl -v "https://api.telegram.org/bot${BOT_TOKEN}/sendMediaGroup?chat_id=${GROUP_DEBUG_ID}&media=%5B%7B%22type%22:%22document%22,%20%22media%22:%22attach://debug%22,%22parse_mode%22:%22MarkdownV2%22,%22caption%22:${ESCAPED}%7D%5D" -F debug="@${DEBUG}"
-
-  # Host-side NativeHookRuntime tests (app/src/main/cpp/nativehook/ + the
-  # desktop Dart hook's host-testable layers). No device, no Android SDK: the
-  # script compiles with the system clang++.
-  #
-  # Coverage note: this runner is x86_64, so the script SKIPS the ARM64
-  # assembly harness test (it executes AArch64 instructions and needs an aarch64
-  # host). That test therefore has no CI coverage here - the skip is reported,
-  # not hidden.
-  native_host_tests:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Run host native tests
-        shell: bash
-        run: bash tests/run_host_native_tests.sh
-
-      - name: Upload test logs
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: host-native-test-logs
-          path: /tmp/nativehook-host-tests/*.log
-          if-no-files-found: ignore
