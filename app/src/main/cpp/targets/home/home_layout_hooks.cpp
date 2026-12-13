@@ -205,7 +205,8 @@ void *hc_dock_edit_original = nullptr;
 uint32_t hc_dock_edit_controller_field = 0, hc_dock_edit_value_field = 0;
 void hc_folder_preview_0_entry(); void hc_folder_preview_1_entry(); void hc_folder_preview_2_entry();
 void hc_folder_preview_3_entry(); void hc_folder_preview_4_entry(); void hc_folder_preview_5_entry(); void hc_folder_preview_6_entry();
-void *hc_folder_preview_original[7]{};
+void hc_folder_preview_7_entry();
+void *hc_folder_preview_original[8]{};
 uint32_t hc_folder_preview_enabled = 0;
 void hc_folder_preview_body(uintptr_t saved, uintptr_t frame, unsigned kind, uintptr_t heap);
 void hc_folder_probe_0_entry();
@@ -605,7 +606,8 @@ constexpr size_t kFreeformShortcutSlot = kShareApkSlot + 1;
 constexpr size_t kShareApkClickSlot = kFreeformShortcutSlot + 1;
 constexpr size_t kFreeformShortcutClickSlot = kShareApkClickSlot + 1;
 constexpr size_t kFolderClosedSizeSlot = kFreeformShortcutClickSlot + 1;
-constexpr size_t kSlotCount = kFolderClosedSizeSlot + 1;
+constexpr size_t kFolderLandingSlot = kFolderClosedSizeSlot + 1;
+constexpr size_t kSlotCount = kFolderLandingSlot + 1;
 using Slot = nhk::InlineSlot<kPatchWords>;
 using Words = nhk::SlotWords<kPatchWords>;
 /* The companion slot's payload, declared here because `Words` only exists from this line down. */
@@ -679,6 +681,7 @@ using CustomTitles = std::vector<home_title::CustomTitle>;
 std::shared_ptr<const CustomTitles> g_title_names;
 
 home_layout::FolderPreviewPlan g_folder_preview_fields;
+home_layout::FolderLanding g_folder_landing;
 bool g_folder_preview_bound = false, g_folder_preview_checked = false;
 // Read-only destination observer: enabled only while diagnosing the close-animation landing.
 // It never writes a field, so it is safe to leave bound but disabled.
@@ -1649,6 +1652,7 @@ const char* diagnostic_feature(size_t slot) {
     if(slot>=kWidgetScaleSlot&&slot<kWidgetScaleSlot+kWidgetScaleSlotCount)return "小组件缩放";
     if(slot>=kDockTitleModelSlotBase&&slot<kDockTitleModelSlotBase+2)return "Dock 显示应用标题";
     if(slot>=kFolderReturnScaleSlotBase&&slot<kFolderReturnScaleSlotBase+2)return "应用返回文件夹缩放动画";
+    if(slot==kFolderLandingSlot)return "应用返回文件夹图标落点";
     if(slot>=kRecentSlotBase&&slot<kRecentSlotBase+kRecentSlotCount){
         const auto routing=std::atomic_load_explicit(&g_recent_routing,std::memory_order_acquire);
         const auto index=slot-kRecentSlotBase;
@@ -4124,6 +4128,14 @@ bool bind_folder_app_return_scale() {
         prepared[i]={address,entries[i],originals[i],source,words};
     }
     for(unsigned i=0;i<2;++i)g_slots[kFolderReturnScaleSlotBase+i]=prepared[i];
+    if (feature.landing.site) {
+        uintptr_t address=0; nhk::CodeSource source{}; Words words{};
+        if (bind_dart_target(stable+feature.landing.site,address,source,words)) {
+            g_folder_landing=feature.landing;
+            g_slots[kFolderLandingSlot]={address,reinterpret_cast<void*>(hc_folder_preview_7_entry),
+                &hc_folder_preview_original[7],source,words};
+        }
+    }
     g_scale_bind_failure[6].store(0,std::memory_order_relaxed);
     __android_log_print(ANDROID_LOG_INFO,kTag,"folder app return scale resolved dimensions=2 source=canonical-icon-before-centering");
     return true;
@@ -6044,12 +6056,12 @@ extern "C" void hc_layout_apply_now(uint64_t config, uintptr_t caller) {
     apply_knob_fields();
 }
 
-void await_grid_first_render(bool requested) {
+void await_first_render(bool requested) {
     if (!requested) return;
     // The loader must be able to acquire g_loader_priming while Dart is being
     // mapped. Holding that lease in locate()/animation discovery used to turn
-    // the synchronous loader callback into a no-op, then install row hooks only
-    // after GridInfo had cached the stock count. Wait only on this worker and
+    // the synchronous loader callback into a no-op. GridInfo and the icon
+    // widgets then cached stock dimensions. Wait only on this worker and
     // BEFORE acquiring the lease; no loader, property or render thread waits.
     // Retain the ordinary recovery path if this image has no loader callback.
     for (unsigned attempt = 0; attempt < 60
@@ -6118,8 +6130,17 @@ void *worker(void *) {
             "layout config unavailable; leaving launcher unmodified");
         return attempt_finished();
     }
-    await_grid_first_render(queried && (config.grid_enabled || config.tweaks.hotseat_unlimited
-        || config.knobs[6].enabled || config.knobs[7].enabled));
+    const bool scale_requested = config.tweaks.icon_scale_enabled
+        || std::any_of(config.object_scales.begin(), config.object_scales.end(),
+            [](const auto &scale) { return scale.enabled; });
+    bool needs_first_render = config.grid_enabled || config.tweaks.hotseat_unlimited
+        || config.knobs[6].enabled || config.knobs[7].enabled;
+#ifndef HYPERCEILER_HYOS_BACKEND
+    // The synchronous libapp.so callback installs the scale hooks before
+    // Flutter builds the first page. HYOS drains loader events on its worker.
+    needs_first_render |= scale_requested;
+#endif
+    await_first_render(queried && needs_first_render);
     // General discovery belongs to this worker. The loader's first-use pass
     // precedes it and uses the same lease without competing with a cold scan.
     // The same lease covers pending cleanup and worker bank setup.
@@ -6184,9 +6205,7 @@ void *worker(void *) {
      * belongs in this gate, not after it.
      */
     const bool any_tweak = config.tweaks.folder_enabled || config.tweaks.pad_enabled
-        || config.tweaks.fold_enabled || config.tweaks.icon_scale_enabled
-        || config.object_scales[0].enabled || config.object_scales[1].enabled || config.object_scales[2].enabled
-        || config.object_scales[3].enabled || config.object_scales[4].enabled
+        || config.tweaks.fold_enabled || scale_requested
         || config.recent.requested() || (config.policies&home_layout::kDismissAnimationPolicy) || config.drawer_hide_search || config.dock_horizontal!=0 || config.infinite_scroll
         || shortcut_actions_requested(config)
         || hyperceiler_home_prestart_disabled() || hc_recents_haptic_enabled()
@@ -7131,7 +7150,25 @@ extern "C" void hc_folder_preview_body(uintptr_t saved, uintptr_t frame, unsigne
     };
     auto pointer = [](uintptr_t p) { return p > 65536 && (p & 7) == 1; };
     auto &snap = g_folder_preview_snapshot;
-    if (kind == 6) {
+    if (kind == 7) {
+        const auto &site = g_folder_landing;
+        if (!site.site || !snap.valid || !snap.stride_valid || snap.stride_stamp != stamp
+            || snap.cols != int((stamp >> 27) & 7)) return;
+        const uintptr_t item = r64(frame + site.item);
+        if (!pointer(item)) return;
+        uint32_t index;
+        std::memcpy(&index, reinterpret_cast<const void *>(item + site.index), sizeof(index));
+        if ((index & 1) || index > 20000) return;
+        // d8 is the cell origin before horizontal centering. d6 already holds
+        // the vertical inset. Leave the launcher's scale and scroll math intact.
+        const uintptr_t d8 = saved + 160 + 8*16, d6 = saved + 160 + 6*16;
+        const double inset = scalar(d6);
+        double left, top;
+        if (!snap.destination(int(index/2), scalar(frame+site.cell_width),
+                scalar(frame+site.cell_height), inset, scalar(d8), inset, stamp, left, top)) return;
+        std::memcpy(reinterpret_cast<void *>(d8), &left, sizeof(left));
+        std::memcpy(reinterpret_cast<void *>(d6), &top, sizeof(top));
+    } else if (kind == 6) {
         snap.padding_valid=false;
         const uintptr_t config=r64(saved);
         if(!pointer(config)) return;

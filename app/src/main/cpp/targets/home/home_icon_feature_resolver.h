@@ -200,7 +200,11 @@ inline std::optional<FolderCloseFeature> folder_close_feature(const Code& code,c
     }
     return out;
 }
-struct FolderReturnFeature {uint32_t stable=0,caller=0;std::array<uint32_t,2> sites{};};
+struct FolderReturnFeature {
+    uint32_t stable=0,caller=0;
+    std::array<uint32_t,2> sites{};
+    FolderLanding landing{};
+};
 inline std::optional<FolderReturnFeature> folder_return_feature(const Code& code,const IconFeature& icon) {
     using namespace home_dynamic;
     std::optional<FolderReturnFeature> out;
@@ -216,7 +220,7 @@ inline std::optional<FolderReturnFeature> folder_return_feature(const Code& code
             if(!code.body(to,b)||!folder_app_return_sites(b,to,icon.current,
                 icon.render.grid,icon.render.value,c,caller.va,sites))continue;
             if(out)return {};
-            out=FolderReturnFeature{to,caller.va,sites};
+            out=FolderReturnFeature{to,caller.va,sites,folder_landing(code,b,to,sites)};
         }
     }
     return out;

@@ -1715,6 +1715,7 @@ hc_folder_preview_\kind\()_entry:
 folder_preview_splice 0
 folder_preview_splice 1
 folder_preview_splice 2
+folder_preview_splice 7
 
 /*
  * The DESTINATION preview inside FolderAnimController._calcFolderPreviewLoc is spliced twice:
