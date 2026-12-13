@@ -527,9 +527,7 @@ bool parse_config(const std::vector<uint8_t> &data, Config &config) {
     return true;
 }
 
-bool write_config_cache(const Config &config) {
-    std::vector<uint8_t> data;
-    serialize_config(config, data);
+bool write_config_cache(const std::vector<uint8_t> &data) {
     if (::mkdir(kCacheDir, 0700) != 0 && errno != EEXIST) return false;
     FILE *tmp = std::fopen(kCacheTmpPath, "wb");
     if (tmp == nullptr) return false;
@@ -863,6 +861,14 @@ struct ProcessConfigCache {
 };
 static ProcessConfigCache g_process_config;
 
+// Both publishers hold g_process_config.mutex. Failed writes remain eligible for retry.
+static void persist_config_locked(const Config &config) {
+    std::vector<uint8_t> serialized;
+    serialize_config(config, serialized);
+    if (serialized != g_process_config.persisted && write_config_cache(serialized))
+        g_process_config.persisted = std::move(serialized);
+}
+
 // LSPosed invokes the library-loaded callback while Android's linker lock may be
 // held. Never wait for the request mutex or enter Binder/dlsym on that path:
 // the worker can own this mutex while waiting for the same linker lock.
@@ -907,10 +913,7 @@ static bool publish_local_reply(const AParcel *parcel, int64_t revision, int sou
     // WMS source cannot replace it: query_config stops that transport after nativeBegin.
     g_process_config.local_revision = revision;
     g_process_config.latest = candidate;
-    std::vector<uint8_t> serialized;
-    serialize_config(candidate, serialized);
-    if (serialized != g_process_config.persisted && write_config_cache(candidate))
-        g_process_config.persisted = std::move(serialized);
+    persist_config_locked(candidate);
     config_diagnostic(2, ANDROID_LOG_INFO, "CONFIG_SOURCE: launcher-local configuration publication");
     return true;
 }
@@ -1058,10 +1061,7 @@ bool query_config(Config &result, bool on_change) {
     config_diagnostic(2,ANDROID_LOG_INFO,"CONFIG_SOURCE: live system_server endpoint");
     g_process_config.latest = candidate;
     result = candidate;
-    std::vector<uint8_t> serialized;
-    serialize_config(candidate, serialized);
-    if (serialized != g_process_config.persisted && write_config_cache(candidate))
-        g_process_config.persisted = std::move(serialized);
+    persist_config_locked(candidate);
     return true;
 #endif
 }

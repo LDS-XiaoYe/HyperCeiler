@@ -122,6 +122,7 @@ bool home_madvise_protect_range(uintptr_t address, size_t bytes, bool first_rend
 
 #include <algorithm>
 #include <array>
+#include <bitset>
 #include <atomic>
 #include <cerrno>
 #include <cmath>
@@ -5608,139 +5609,85 @@ size_t arm_hooks(std::vector<size_t> &order) {
                 " (first symbol resolved=%d)", g_folder_layout_checked ? 1 : 0);
         (void) bind_gadget_bridge();
     }
-    size_t added = 0;
-    for(size_t i=kMediumFolderSlotBase;i<kSlotCount;++i)
-        if(g_slots[i].address&&std::find(order.begin(),order.end(),i)==order.end()){order.push_back(i);++added;}
-    for(size_t i=kRecentsHapticSlotBase;i<kRecentsHapticSlotBase+7;++i)
-        if(g_slots[i].address&&std::find(order.begin(),order.end(),i)==order.end()){order.push_back(i);++added;}
-    if(g_slots[kShortcutManagementSlot].address&&std::find(order.begin(),order.end(),kShortcutManagementSlot)==order.end()){
-        order.push_back(kShortcutManagementSlot);++added;
-    }
-    if(g_slots[kReportSlot].address&&std::find(order.begin(),order.end(),kReportSlot)==order.end()){
-        order.push_back(kReportSlot);++added;
-    }
-    for(size_t i=kDrawerSearchSlot;i<kDrawerSearchSlot+2;++i)
-        if(g_slots[i].address&&std::find(order.begin(),order.end(),i)==order.end()){order.push_back(i);++added;}
-    if(g_slots[kPrestartSlot].address&&std::find(order.begin(),order.end(),kPrestartSlot)==order.end()){
-        order.push_back(kPrestartSlot);++added;
-    }
-    for(size_t i=kRecentSlotBase;i<kRecentSlotBase+kRecentSlotCount;++i)
-        if(g_slots[i].address&&std::find(order.begin(),order.end(),i)==order.end()){order.push_back(i);++added;}
-    for(unsigned i=0;i<2;++i){const size_t index=kDockTitleModelSlotBase+i;
-        if(g_slots[index].address&&std::find(order.begin(),order.end(),index)==order.end()){
-            order.push_back(index);++added;
-        }
-    }
-    if(g_slots[kLayoutSaveSlot].address && std::find(order.begin(),order.end(),kLayoutSaveSlot)==order.end()) {
-        order.push_back(kLayoutSaveSlot);++added;
-    }
-    if(g_slots[kGridPersistSlot].address && std::find(order.begin(),order.end(),kGridPersistSlot)==order.end()) {
-        order.push_back(kGridPersistSlot);++added;
-    }
-    if(g_slots[kDartColumnsSlot].address && std::find(order.begin(),order.end(),kDartColumnsSlot)==order.end()) {
-        order.push_back(kDartColumnsSlot);++added;
-    }
-    if ((__atomic_load_n(&hc_native_columns_request, __ATOMIC_ACQUIRE) & 1u)
-        && g_slots[kNativeColumnsSlot].address &&
-        std::find(order.begin(), order.end(), kNativeColumnsSlot) == order.end()) {
-        order.push_back(kNativeColumnsSlot); ++added;
-    }
-    for(size_t i=kIconRenderSlotBase;i<kIconRenderSlotBase+6;++i)
-        if(g_slots[i].address&&std::find(order.begin(),order.end(),i)==order.end()){order.push_back(i);++added;}
-    for(size_t i=kProgressIconSlotBase;i<kProgressIconSlotBase+4;++i)
-        if(g_slots[i].address&&std::find(order.begin(),order.end(),i)==order.end()){order.push_back(i);++added;}
-    if(g_slots[kFolderIconScaleSlot].address&&std::find(order.begin(),order.end(),kFolderIconScaleSlot)==order.end()) {
-        order.push_back(kFolderIconScaleSlot);++added;
-    }
-    for(size_t i=kFolderAnimScaleSlotBase;i<kWidgetScaleSlot+kWidgetScaleSlotCount;++i)
-        if(g_slots[i].address&&std::find(order.begin(),order.end(),i)==order.end()){order.push_back(i);++added;}
-    for(size_t i=kFolderReturnScaleSlotBase;i<kFolderReturnScaleSlotBase+2;++i)
-        if(g_slots[i].address&&std::find(order.begin(),order.end(),i)==order.end()){order.push_back(i);++added;}
-    for(size_t i=kFolderPreviewReturnSlotBase;i<kFolderPreviewReturnSlotBase+3;++i)
-        if(g_slots[i].address&&std::find(order.begin(),order.end(),i)==order.end()){order.push_back(i);++added;}
-    for(size_t i=kDockPositionSlotBase;i<kDockPositionSlotBase+2;++i)
-        if(g_slots[i].address&&std::find(order.begin(),order.end(),i)==order.end()){order.push_back(i);++added;}
-    for(size_t i=kInfiniteSlotBase;i<kInfiniteSlotBase+kInfiniteSlotCount;++i)
-        if(g_slots[i].address&&std::find(order.begin(),order.end(),i)==order.end()){order.push_back(i);++added;}
-    // Keep transparent observers installed: switches and action assignments are live snapshots.
-    for(size_t i : {kWorkspaceDoublePolicySlot,kWorkspaceDoubleCallbackSlot})
-        if(g_slots[i].address&&std::find(order.begin(),order.end(),i)==order.end()){order.push_back(i);++added;}
-    if(g_workspace_status_bound)for(unsigned i=0;i<3;++i){size_t index=kWorkspaceStatusSlotBase+i;
-        if(g_slots[index].address&&std::find(order.begin(),order.end(),index)==order.end()){order.push_back(index);++added;}}
-    for (size_t index : {kHomeTouchSlot,kBackTouchSlot,kWorkspaceSceneSlot})
-        if(g_slots[index].address && std::find(order.begin(),order.end(),index)==order.end()) {
-            order.push_back(index);++added;
-        }
+    // The caller can seed the order with early bindings or recovered slots.
+    // Rebuild membership per pass so no separate persistent index can go stale.
+    const size_t initial_size = order.size();
+    std::bitset<kSlotCount> present;
+    for (size_t slot : order) present[slot] = true;
+    const auto append = [&](size_t slot) {
+        if (present[slot]) return;
+        order.push_back(slot);
+        present[slot] = true;
+    };
+    const auto append_mapped = [&](size_t first, size_t count = 1) {
+        for (size_t slot = first; slot < first + count; ++slot)
+            if (g_slots[slot].address) append(slot);
+    };
 
-    if (g_slots[kDockEditSlot].address && std::find(order.begin(),order.end(),kDockEditSlot)==order.end()) {
-        order.push_back(kDockEditSlot); ++added;
+    append_mapped(kMediumFolderSlotBase, kSlotCount - kMediumFolderSlotBase);
+    append_mapped(kRecentsHapticSlotBase, 7);
+    append_mapped(kShortcutManagementSlot);
+    append_mapped(kReportSlot);
+    append_mapped(kDrawerSearchSlot, 2);
+    append_mapped(kPrestartSlot);
+    append_mapped(kRecentSlotBase, kRecentSlotCount);
+    append_mapped(kDockTitleModelSlotBase, 2);
+    append_mapped(kLayoutSaveSlot);
+    append_mapped(kGridPersistSlot);
+    append_mapped(kDartColumnsSlot);
+    if (__atomic_load_n(&hc_native_columns_request, __ATOMIC_ACQUIRE) & 1u)
+        append_mapped(kNativeColumnsSlot);
+    append_mapped(kIconRenderSlotBase, 6);
+    append_mapped(kProgressIconSlotBase, 4);
+    append_mapped(kFolderIconScaleSlot);
+    append_mapped(kFolderAnimScaleSlotBase, kFolderAnimScaleSlotCount + kWidgetScaleSlotCount);
+    append_mapped(kFolderReturnScaleSlotBase, 2);
+    append_mapped(kFolderPreviewReturnSlotBase, 3);
+    append_mapped(kDockPositionSlotBase, 2);
+    append_mapped(kInfiniteSlotBase, kInfiniteSlotCount);
+    // Keep transparent observers installed: switches and action assignments are live snapshots.
+    append_mapped(kWorkspaceDoublePolicySlot);
+    append_mapped(kWorkspaceDoubleCallbackSlot);
+    if (g_workspace_status_bound) append_mapped(kWorkspaceStatusSlotBase, 3);
+    for (size_t slot : {kHomeTouchSlot, kBackTouchSlot, kWorkspaceSceneSlot, kDockEditSlot})
+        append_mapped(slot);
+
+    if (g_big_folder_size_bound)
+        for (size_t i = 0; i < 7; ++i) append(kBigFolderSizeSlotBase + i);
+    if (g_folder_preview_bound)
+        for (size_t i = 0; i < 7; ++i) append(kFolderPreviewSlotBase + i);
+    if (g_folder_probe_bound) append(kFolderProbeSlot);
+    if (g_grid_autofit_bound)
+        for (size_t i = 0; i < 2; ++i) append(kGridAutofitSlotBase + i);
+    if (g_folder_layout_bound) {
+        for (size_t i = 0; i < 8; ++i)
+            if (g_folder_layout_slot_mask & (1u << i)) append(kFolderLayoutSlotBase + i);
     }
-    if(g_big_folder_size_bound)for(size_t i=0;i<7;++i){const size_t index=kBigFolderSizeSlotBase+i;
-        if(std::find(order.begin(),order.end(),index)==order.end()){order.push_back(index);++added;}}
-    if (g_folder_preview_bound) for (size_t i = 0; i < 7; ++i) {
-        const size_t index = kFolderPreviewSlotBase + i;
-        if (std::find(order.begin(), order.end(), index) == order.end()) { order.push_back(index); ++added; }
+    if (g_gadget_bound)
+        for (size_t i = 0; i < 3; ++i) append(kGadgetBridgeSlot + i);
+    if (g_title_custom_bound) {
+        append(kTitleCustomSlot);
+        append(kCustomTitleDrawerSlot);
     }
-    if (g_folder_probe_bound) {
-        const size_t index = kFolderProbeSlot;
-        if (std::find(order.begin(), order.end(), index) == order.end()) { order.push_back(index); ++added; }
+    if (g_title_hide_bound)
+        for (size_t slot : {kTitlePrefixSlot, kTitleFolderNewSlot, kTitleLightSlot}) append(slot);
+    if (g_desktop_title_bound) {
+        append(kDesktopTitleSlot);
+        append_mapped(kDesktopTitleHeightSlot);
     }
-    if (g_grid_autofit_bound) for (size_t i = 0; i < 2; ++i) {
-        const size_t index = kGridAutofitSlotBase + i;
-        if (std::find(order.begin(), order.end(), index) == order.end()) { order.push_back(index); ++added; }
+    if (g_drawer_title_bound) {
+        append(kDrawerTitleSlot);
+        append(kDrawerTitleHeightSlot);
     }
-    if (g_folder_layout_bound) for (size_t i = 0; i < 8; ++i) {
-        if(!(g_folder_layout_slot_mask&(1u<<i)))continue;
-        const size_t index = kFolderLayoutSlotBase + i;
-        if (std::find(order.begin(), order.end(), index) == order.end()) { order.push_back(index); ++added; }
-    }
-    if (g_gadget_bound) for (unsigned i = 0; i < 3; ++i) {
-        const size_t slot = kGadgetBridgeSlot + i;
-        if (std::find(order.begin(), order.end(), slot) == order.end()) {
-            order.push_back(slot); ++added;
-        }
-    }
-    if (g_title_custom_bound && std::find(order.begin(), order.end(), kTitleCustomSlot) == order.end()) {
-        order.push_back(kTitleCustomSlot);
-        order.push_back(kCustomTitleDrawerSlot);
-        ++added;
-    }
-    if (g_title_hide_bound) {
-        for (size_t index : {kTitlePrefixSlot, kTitleFolderNewSlot, kTitleLightSlot}) {
-            if (std::find(order.begin(), order.end(), index) == order.end()) {
-                order.push_back(index);
-                ++added;
-            }
-        }
-    }
-    if (g_desktop_title_bound
-        && std::find(order.begin(), order.end(), kDesktopTitleSlot) == order.end()) {
-        order.push_back(kDesktopTitleSlot);
-        if (g_slots[kDesktopTitleHeightSlot].address) order.push_back(kDesktopTitleHeightSlot);
-        ++added;
-    }
-    if (g_drawer_title_bound
-        && std::find(order.begin(), order.end(), kDrawerTitleSlot) == order.end()) {
-        order.push_back(kDrawerTitleSlot);
-        order.push_back(kDrawerTitleHeightSlot);
-        ++added;
-    }
-    if (g_title_color_bound
-        && std::find(order.begin(), order.end(), kTitleColorSlot) == order.end()) {
-        order.push_back(kTitleColorSlot);
-        ++added;
-    }
-    for(size_t slot : {kFolderTitleColorSlot,kFolderTitleScaleSlot}) {
-        if(g_slots[slot].address && std::find(order.begin(),order.end(),slot)==order.end()) {
-            order.push_back(slot);++added;
-        }
-    }
+    if (g_title_color_bound) append(kTitleColorSlot);
+    append_mapped(kFolderTitleColorSlot);
+    append_mapped(kFolderTitleScaleSlot);
     for (size_t index = 0; index < g_knobs.size(); ++index) {
         KnobRuntime &knob = g_knobs[index];
         if (!knob.hook_mode || knob.hook_address == 0) continue;
         const size_t owned_slot = kKnobHookSlotBase + index;
         if (knob.hook_armed) {
-            if (std::find(order.begin(), order.end(), owned_slot) == order.end()) order.push_back(owned_slot);
+            append(owned_slot);
             continue;
         }
         // `prime_home_layout_knobs` can bind before the worker initializes generic pointers.
@@ -5769,9 +5716,8 @@ size_t arm_hooks(std::vector<size_t> &order) {
         const size_t slot = kKnobHookSlotBase + index;
         g_slots[slot] = {knob.hook_address, knob.hook_entry, knob.hook_original, knob.hook_source,
             knob.hook_words};
-        order.push_back(slot);
+        append(slot);
         knob.hook_armed = true;
-        ++added;
     }
     /*
      * The page-dot companion rides its own slot. It is armed from the same call so the two indicator
@@ -5783,31 +5729,12 @@ size_t arm_hooks(std::vector<size_t> &order) {
             reinterpret_cast<void *>(hc_layout_indicator_edit_result_entry),
             &hc_layout_dart_IndicatorDot_original, hc_layout_dart_IndicatorDot_source,
             hc_layout_dart_IndicatorDot_words};
-        order.push_back(kIndicatorDotSlot);
         hc_layout_dart_IndicatorDot_armed = true;
-        ++added;
     }
-    if (hc_layout_dart_IndicatorDot_armed
-        && std::find(order.begin(), order.end(), kIndicatorDotSlot) == order.end()) {
-        order.push_back(kIndicatorDotSlot);
-    }
-    for (size_t i = 0; i < 5; ++i) {
-        const size_t index = kFolderGeometrySlotBase + i;
-        if (g_slots[index].address != 0
-            && std::find(order.begin(), order.end(), index) == order.end()) {
-            order.push_back(index);
-            ++added;
-        }
-    }
-    for (size_t i = 0; i < 2; ++i) {
-        const size_t index = kDropGeometrySlotBase + i;
-        if (g_slots[index].address != 0
-            && std::find(order.begin(), order.end(), index) == order.end()) {
-            order.push_back(index);
-            ++added;
-        }
-    }
-    return added;
+    if (hc_layout_dart_IndicatorDot_armed) append(kIndicatorDotSlot);
+    append_mapped(kFolderGeometrySlotBase, 5);
+    append_mapped(kDropGeometrySlotBase, 2);
+    return order.size() - initial_size;
 }
 
 /*
@@ -6638,6 +6565,8 @@ void *worker(void *) {
             __android_log_print(ANDROID_LOG_INFO, kTag, "layout hook bank re-armed");
         }
         ++iterations;
+        const bool refresh_config = resume_sync || config_event || iterations % 2 == 0;
+        bool refresh_hooks = refresh_config;
         if (g_library_load_notified.exchange(false, std::memory_order_acq_rel)) {
             // A matching image can arrive after the initial Rust/Dart snapshot.
             // Re-discover it on this worker, then let the existing bank path
@@ -6699,8 +6628,7 @@ void *worker(void *) {
                 g_dart_container_path = located->dart_container_path;
                 g_dart_view_begin = located->dart_view_begin;
                 g_dart_view_end = located->dart_view_end;
-                if (arm_hooks(order) != 0 || publish_hooks() != 0)
-                    g_dart_ready.store(true, std::memory_order_release);
+                refresh_hooks = true;
             }
         }
         /*
@@ -6728,7 +6656,7 @@ void *worker(void *) {
          * Read a new WMS publication at the existing worker cadence. A server without
          * a working notification channel retains the previous one-second query.
          */
-        if (resume_sync || config_event || iterations % 2 == 0) {
+        if (refresh_config) {
             // Rust back-region hooks can make locate() succeed before libapp.so
             // is mapped. If the one-shot loader callback then misses the setup
             // lease, no Dart binder below can recover by itself. Discover the
@@ -6793,22 +6721,35 @@ void *worker(void *) {
                     ||latest.gestures.enabled!=config.gestures.enabled||latest.gestures.mask!=config.gestures.mask
                     ||latest.gestures.quick!=config.gestures.quick;
                 if(binding_request_changed)reset_binding_retries();
-                config = latest;
+                const auto &before = config.tweaks;
+                const auto &after = latest.tweaks;
+                const bool animation_changed =
+                    latest.recent.values[home_layout::RecentConfig::Animation] !=
+                        config.recent.values[home_layout::RecentConfig::Animation]
+                    || before.animation_open_enabled != after.animation_open_enabled
+                    || before.animation_open_rate_percent != after.animation_open_rate_percent
+                    || before.animation_recents_enabled != after.animation_recents_enabled
+                    || before.animation_recents_rate_percent != after.animation_recents_rate_percent;
+                const bool layout_changed = cell_changed || (tweaks_changed &&
+                    (before.folder_enabled != after.folder_enabled || before.folder_cols != after.folder_cols
+                    || before.pad_enabled != after.pad_enabled || before.pad_major != after.pad_major
+                    || before.pad_minor != after.pad_minor || before.fold_enabled != after.fold_enabled
+                    || before.fold_major != after.fold_major || before.fold_minor != after.fold_minor
+                    || before.recents_no_clear != after.recents_no_clear
+                    || before.recents_hide_clear != after.recents_hide_clear
+                    || before.icon_scale_code != after.icon_scale_code));
+                config = std::move(latest);
                 if (cell_changed) {
                     g_cell_x.store(config.cell_x, std::memory_order_relaxed);
                     g_cell_y.store(config.cell_y, std::memory_order_relaxed);
                     g_ready.store(config.grid_enabled && located && located->x != 0
                         && located->y != 0, std::memory_order_release);
                 }
-                if (tweaks_changed || recent_changed) {
-                    publish_animation_rate(config.tweaks);
-                    push_tweaks(config);
-
-                }
+                if (animation_changed) publish_animation_rate(config.tweaks);
+                if (layout_changed) push_tweaks(config);
                 (void) sync_widget_move(config.widget_allow_move);
                 (void) sync_folder_auto_close(config.folder_auto_close);
                 (void) sync_dock_titles(config.dock_show_title);
-                (void) knobs_changed;
             }
             resume_sync = false;
             any_knob = sync_requested();
@@ -6828,9 +6769,6 @@ void *worker(void *) {
                 (void) bind_widget_scale();
                 (void) bind_title_hide();
             }
-            if (arm_hooks(order) != 0 || publish_hooks() != 0) {
-                g_dart_ready.store(true, std::memory_order_release);
-            }
         }
         if ((any_knob || top_probe) && !all_bound()) bind_knobs();
         if (any_knob && g_field_writes_enabled.load(std::memory_order_relaxed)
@@ -6838,10 +6776,16 @@ void *worker(void *) {
             if (arm_captures() != 0) {
                 order.push_back(kConfigCaptureSlot);
                 order.push_back(kDockCaptureSlot);
+                refresh_hooks = true;
                 g_dart_ready.store(true, std::memory_order_release);
             }
         }
-        if (arm_hooks(order) != 0) publish_hooks();
+        // Collect once after all producers have run. Publication checks actual slot readiness.
+        const size_t added = arm_hooks(order);
+        if (refresh_hooks || added) {
+            const size_t live_hooks = publish_hooks();
+            if (added || live_hooks) g_dart_ready.store(true, std::memory_order_release);
+        }
         if (iterations % 20 == 0) {
             nhk::android_diagnostics::counter("home.layout.dock_horizontal","底栏图标水平边距",
                 g_dock_horizontal_hits.load(std::memory_order_relaxed),g_dock_horizontal_applied.load(std::memory_order_relaxed));
@@ -8832,8 +8776,8 @@ void prime_home_layout_knobs(HookFunction hook, UnhookFunction unhook) {
     (void) bind_dock_position();
     (void) bind_widget_scale();
     (void) bind_title_hide();
-    const size_t added = arm_hooks(order);
-    if (added == 0 && order.empty()) return;
+    arm_hooks(order);
+    if (order.empty()) return;
     /*
      * One slot per ensure call, each with its own verdict. A batched ensure returns a single false
      * for the whole order, which hides which address the bank refused - the difference between a

@@ -1038,8 +1038,9 @@ class HomeDockWindow : BaseHook() {
                 !layer.motion.isRunning(SystemClock.uptimeMillis()) && !isDisplayRotated()
             val resumeGlass = visible && glass != null &&
                 (layer.lastVisible == false || glass.retainedCapture || resumeFirstReadiness)
-            if (resumeFirstReadiness) glassClient.releaseDepartureHold(glass!!)
-            if (visible && layer.lastVisible == false && glass != null) glassClient.releaseDepartureHold(glass)
+            if (visible && glass != null && (layer.lastVisible == false || resumeFirstReadiness)) {
+                glassClient.releaseDepartureHold(glass)
+            }
             if (!visible && layer.lastVisible == true && glass != null) {
                 // A display rotation hides the launcher behind the foreground app. Freeze the
                 // capture while the Dock is invisible so the returning frame keeps the last home
@@ -1105,7 +1106,7 @@ class HomeDockWindow : BaseHook() {
                 layer.appearance = appearance.key
             }
             if (resumeGlass) {
-                glassClient.resume(glass!!, allowFallback = !materialSettleActive(),
+                glassClient.resume(glass, allowFallback = !materialSettleActive(),
                     afterCommit = transaction as SurfaceControl.Transaction)
             }
         }

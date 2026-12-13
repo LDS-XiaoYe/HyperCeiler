@@ -157,8 +157,8 @@ public final class HomeExtraGesturesOS4 extends BaseHook {
     }};
     private void reconcile() {
         if(context==null||touch==null||closed)return;
-        boolean startup=HomeExtraGestureEndpointOS4.handoffSelected()
-            &&SystemClock.uptimeMillis()-installedAt<HomeExtraGestureHandoff.LEASE_MS;
+        boolean startup = SystemClock.uptimeMillis() - installedAt < HomeExtraGestureHandoff.LEASE_MS
+            && HomeExtraGestureEndpointOS4.handoffSelected();
         boolean input=!startup&&!nativeTouchBlocked&&available&&geometry!=null&&eventDisplay!=null&&monitorInput!=null&&(mask&30)!=0;
         if(input&&monitor==null)try {
             Object created=monitorInput.invoke(context.getSystemService(InputManager.class),"HyperCeiler-OS4-navigation",0);

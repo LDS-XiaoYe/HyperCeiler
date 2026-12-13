@@ -37,7 +37,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * framework-side automatic load. That makes this object the single entry point of the whole
  * `com.miui.home` native motion chain, so it must not depend on a single rule being selected:
  * both [init] (from `HomePhone`) and [ensureLoadedFromModuleEntry] (from the module entry, before
- * any rule gate) funnel into [ensureLoaded].
+ * any rule gate) funnel into [ensureLoadedLocked].
  *
  * The two `external` functions below are resolved by their JNI symbol names, which encode this
  * class's fully qualified name. Renaming or moving this object therefore requires updating the
@@ -101,8 +101,9 @@ object NativeHomeHooksOS4 {
 
     private val loadGate = Any()
     private val loadStarted = AtomicBoolean()
-    private val nativeLoadPending = AtomicBoolean()
-    private val nativeLoadBlocked = AtomicBoolean()
+    // Only loadStarted is also read outside loadGate.
+    private var nativeLoadPending = false
+    private var nativeLoadBlocked = false
 
     /** Claimed synchronously by the module-entry probe, never cleared in this process.
      * A load failure may already have registered native hooks before JNI setup failed. */
@@ -110,16 +111,16 @@ object NativeHomeHooksOS4 {
 
     /** True only while a preload was deliberately deferred and no attempt has been claimed. */
     fun hasPendingNativeRecovery(): Boolean = synchronized(loadGate) {
-        nativeLoadPending.get() && !loadStarted.get() && !nativeLoadBlocked.get()
+        nativeLoadPending && !loadStarted.get() && !nativeLoadBlocked
     }
 
     private val diagnosticsStarted = AtomicBoolean()
-    private val dockWatchStarted = AtomicBoolean()
-    private val backWatchStarted = AtomicBoolean()
+    private var dockWatchStarted = false
+    private var backWatchStarted = false
     private val backPreferencesLock = Any()
-    @Volatile private var libraryLoaded = false
-    private val preferencesRecoveryPending = AtomicBoolean()
-    private val preferencesRecoveryRunning = AtomicBoolean()
+    private var libraryLoaded = false
+    private var preferencesRecoveryPending = false
+    private var preferencesRecoveryRunning = false
     private val diagnosticsUri = Uri.parse("content://com.sevtinge.hyperceiler.provider.sharedprefs")
     // SharedPreferences may hold listeners weakly. Keep the listener alive with this process.
     private val dockEnabledListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -141,7 +142,10 @@ object NativeHomeHooksOS4 {
      * probe covers the case where the launcher rule never gets selected.
      */
     fun init() {
-        ensureLoaded("homeRule")
+        synchronized(loadGate) {
+            if (loadStarted.get()) onPreferencesReadyAfterRetryLocked()
+            else ensureLoadedLocked("homeRule")
+        }
     }
 
     /**
@@ -154,14 +158,14 @@ object NativeHomeHooksOS4 {
     @JvmOverloads
     fun ensureLoadedFromModuleEntry(processName: String?, preferencesReady: Boolean = true) {
         synchronized(loadGate) {
-            if (nativeLoadBlocked.get()) {
+            if (nativeLoadBlocked) {
                 stage("native load skipped source=moduleEntry blocked=true")
                 return
             }
             if (!preferencesReady) {
                 // Do not claim loadStarted here. A failed probe must keep stock behavior and
                 // leave one later recovery slot after the module preferences are initialized.
-                nativeLoadPending.set(true)
+                nativeLoadPending = true
                 stage("native load deferred source=moduleEntry preferencesReady=false")
                 return
             }
@@ -169,32 +173,20 @@ object NativeHomeHooksOS4 {
         }
     }
 
-    private fun ensureLoaded(source: String, processName: String? = null) {
-        synchronized(loadGate) {
-            if (source == "homeRule" && loadStarted.get()) {
-                // A rule-side call is behind the entry's normal hook gates. It can finish a
-                // previously deferred preference/listener recovery without reloading the library.
-                onPreferencesReadyAfterRetryLocked()
-                return
-            }
-            ensureLoadedLocked(source, processName)
-        }
-    }
-
     /** Caller owns [loadGate]. */
     private fun ensureLoadedLocked(source: String, processName: String? = null) {
-        if (nativeLoadBlocked.get()) {
-            nativeLoadPending.set(false)
+        if (nativeLoadBlocked) {
+            nativeLoadPending = false
             stage("probe skipped source=$source blocked=true")
             return
         }
         if (!nativeLoadAllowedLocked(source)) return
         if (!loadStarted.compareAndSet(false, true)) {
-            nativeLoadPending.set(false)
+            nativeLoadPending = false
             stage("probe skipped source=$source alreadyLoaded=true")
             return
         }
-        nativeLoadPending.set(false)
+        nativeLoadPending = false
         stage("probe begin source=$source process=${processName ?: "unknown"}")
 
         var initialStatus = 0
@@ -213,7 +205,7 @@ object NativeHomeHooksOS4 {
             try {
                 // Keep the original conservative fallback during bootstrap, but remember that
                 // it is not the user's configuration. A successful target-ready retry repairs it.
-                if (PrefsBridge.getSharedPreferences() == null) preferencesRecoveryPending.set(true)
+                if (PrefsBridge.getSharedPreferences() == null) preferencesRecoveryPending = true
                 initialStatus = nativeConfigure(
                     prefBoolean("home_other_high_models"),
                     prefBoolean("home_other_disable_prestart"),
@@ -231,7 +223,7 @@ object NativeHomeHooksOS4 {
                 stage("dock switch status=${hex(dockStatus)} enabled=${prefBoolean(DOCK_ENABLED_KEY)}")
                 // A failed bootstrap can leave an early handle bound. The target-ready retry
                 // may return a different handle; attach only after that binding succeeds.
-                if (!preferencesRecoveryPending.get()) {
+                if (!preferencesRecoveryPending) {
                     watchDockEnabled()
                     watchBackGesture()
                 }
@@ -257,23 +249,23 @@ object NativeHomeHooksOS4 {
 
     /** Caller owns [loadGate]. */
     private fun onPreferencesReadyAfterRetryLocked() {
-        if (nativeLoadBlocked.get()) return
+        if (nativeLoadBlocked) return
         if (!loadStarted.get()) {
-            if (!nativeLoadPending.get()) return
+            if (!nativeLoadPending) return
             ensureLoadedLocked("moduleEntryRecovery")
             return
         }
         if (!libraryLoaded) return
-        if (!preferencesRecoveryPending.get()) {
-            watchBackGesture()
-            return
-        }
-        if (!preferencesAvailableLocked("preferences recovery")) return
-        if (!preferencesRecoveryRunning.compareAndSet(false, true)) return
+        // loadGate serializes callers but permits same-thread reentry during configuration.
+        if (preferencesRecoveryRunning) return
+        preferencesRecoveryRunning = true
         try {
-            // A concurrent caller may have observed pending=true before the previous recovery
-            // finished and released running. Recheck after acquiring the recovery slot.
-            if (!preferencesRecoveryPending.get()) return
+            if (!preferencesRecoveryPending) {
+                watchDockEnabled()
+                watchBackGesture()
+                return
+            }
+            if (!preferencesAvailableLocked("preferences recovery")) return
             // Read directly: an unavailable value must retain the pending recovery, not replace
             // a recovered setting with a second silent false/default configuration.
             val status = nativeConfigure(
@@ -286,12 +278,12 @@ object NativeHomeHooksOS4 {
             watchDockEnabled()
             watchBackGesture()
             // Listener registration failure is retryable from the next rule-side init call.
-            if (dockWatchStarted.get()) preferencesRecoveryPending.set(false)
-            stage("preferences recovered status=${hex(status)} listener=${dockWatchStarted.get()}")
+            if (dockWatchStarted) preferencesRecoveryPending = false
+            stage("preferences recovered status=${hex(status)} listener=$dockWatchStarted")
         } catch (t: Throwable) {
             stage("preferences recovery failed detail=${describe(t)}")
         } finally {
-            preferencesRecoveryRunning.set(false)
+            preferencesRecoveryRunning = false
         }
     }
 
@@ -303,7 +295,7 @@ object NativeHomeHooksOS4 {
             return false
         }
         if (!available) {
-            nativeLoadPending.set(true)
+            nativeLoadPending = true
             stage("native load deferred source=$source preferencesReady=false")
         }
         return available
@@ -339,9 +331,9 @@ object NativeHomeHooksOS4 {
     }
 
     private fun blockNativeLoadLocked(reason: String) {
-        nativeLoadBlocked.set(true)
-        nativeLoadPending.set(false)
-        preferencesRecoveryPending.set(false)
+        nativeLoadBlocked = true
+        nativeLoadPending = false
+        preferencesRecoveryPending = false
         stage("native load blocked reason=$reason")
     }
 
@@ -432,18 +424,19 @@ object NativeHomeHooksOS4 {
 
     /** Re-push the switch when the preference changes; LSPosed pushes updates to hooked processes. */
     private fun watchDockEnabled() {
-        if (!dockWatchStarted.compareAndSet(false, true)) return
+        if (dockWatchStarted) return
+        dockWatchStarted = true
         runCatching {
             val preferences = PrefsBridge.getSharedPreferences()
             if (preferences == null) {
-                dockWatchStarted.set(false)
+                dockWatchStarted = false
                 return
             }
             preferences.registerOnSharedPreferenceChangeListener(dockEnabledListener)
             // Catch a switch change between the initial push and listener registration.
             syncDockEnabled()
         }.onFailure {
-            dockWatchStarted.set(false)
+            dockWatchStarted = false
             stage("dock switch listener unavailable detail=${describe(it)}")
         }
     }
@@ -455,13 +448,14 @@ object NativeHomeHooksOS4 {
     }.getOrDefault(0)
 
     private fun watchBackGesture() {
-        if (!backWatchStarted.compareAndSet(false, true)) return
+        if (backWatchStarted) return
+        backWatchStarted = true
         runCatching {
             val preferences = checkNotNull(PrefsBridge.getSharedPreferences())
             preferences.registerOnSharedPreferenceChangeListener(backGestureListener)
             syncBackGesture(preferences)
         }.onFailure {
-            backWatchStarted.set(false)
+            backWatchStarted = false
             stage("back gesture listener unavailable detail=${describe(it)}")
         }
     }

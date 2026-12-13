@@ -6,6 +6,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Binder;
@@ -193,15 +194,14 @@ public final class HomeLayoutNativeEndpointOS4 {
     }
 
     private static Snapshot copyLayout(Snapshot value) {
-        if (value == null) return new Snapshot(ACK, 0, 0, 0, new int[KNOB_ROWS.length],
-            new int[KNOB_ROWS.length], new int[TWEAK_COUNT]);
+        if (value == null) return Snapshot.empty(KNOB_ROWS.length);
         final String[][] titles = new String[value.customTitles().length][];
         for (int i = 0; i < titles.length; ++i) titles[i] = value.customTitles()[i].clone();
         return new Snapshot(value.acknowledgment(), value.gridEnabled(), value.cellX(), value.cellY(),
             value.knobEnabled().clone(), value.knobDeltaDp().clone(), value.tweaks().clone(),
             value.title().clone(), titles, value.widgetAllowMove(), value.folder().clone(),
             value.backGesture().clone(), value.folderAutoClose(), value.objectScales().clone(),
-            value.dockShowTitle(), value.recent().clone(), value.drawerHideSearch(), value.policies(), value.dockHorizontalDelta(), value.infiniteScroll(), value.titleForceWhite());
+            value.dockShowTitle(), value.recent, value.drawerHideSearch(), value.policies(), value.dockHorizontalDelta(), value.infiniteScroll(), value.titleForceWhite());
     }
 
     private static CombinedSnapshot unavailableCombined(PublishedSnapshot value) {
@@ -352,7 +352,7 @@ public final class HomeLayoutNativeEndpointOS4 {
                                         observing = true;
                                     }
                                 }
-                            } catch (RuntimeException | Error unavailable) {
+                            } catch (RuntimeException | LinkageError unavailable) {
                                 // A broken content service must not crash system_server's worker.
                             }
                         }
@@ -417,7 +417,7 @@ public final class HomeLayoutNativeEndpointOS4 {
                     }
                     if (resolver != null && observer != null) {
                         try { resolver.unregisterContentObserver(observer); }
-                        catch (RuntimeException | Error unavailable) { /* Retiring after provider death. */ }
+                        catch (RuntimeException | LinkageError unavailable) { /* Retiring after provider death. */ }
                     }
                     synchronized (refresherLock) {
                         if (Thread.currentThread().equals(refresher)) {
@@ -502,7 +502,10 @@ public final class HomeLayoutNativeEndpointOS4 {
         final long started = SystemClock.elapsedRealtimeNanos();
         boolean success;
         try { success = tryRefreshFromProvider(epoch, ticket, notificationAtQuery, started); }
-        catch (RuntimeException | Error unavailable) { success = false; }
+        catch (RuntimeException | LinkageError failure) {
+            android.util.Log.w(TAG, "Layout provider refresh failed", failure);
+            success = false;
+        }
         synchronized (refresherLock) {
             if (!success && refreshEpoch == epoch && refreshTicket == ticket) {
                 invalidateCombinedLocked();
@@ -563,30 +566,27 @@ public final class HomeLayoutNativeEndpointOS4 {
 
     /** A launcher-owned query, with no WMS worker or cross-process cache publication. */
     public static LocalSnapshot readLocalSnapshot(android.content.Context context) {
-        final ProviderSnapshot source = queryProviderSnapshot(context);
+        return localSnapshot(context, queryProviderSnapshot(context));
+    }
+
+    private static ProviderSnapshot queryProviderSnapshot(Context context) {
+        if (context == null) return null;
+        try (final android.database.Cursor cursor = context.getContentResolver().query(
+                Uri.parse("content://" + PREFS_AUTHORITY + "/home_layout"), null, null, null, null)) {
+            return decodeProviderSnapshot(cursor);
+        }
+    }
+
+    /** The root service owns the cursor and handles publication failures. */
+    public static LocalSnapshot readLocalSnapshot(Context context, android.database.Cursor cursor) {
+        return localSnapshot(context, decodeProviderSnapshot(cursor));
+    }
+
+    private static LocalSnapshot localSnapshot(Context context, ProviderSnapshot source) {
         if (source == null) return null;
         final Snapshot layout = decodeLayout(source.values());
         if (!validCombinedLayout(layout)) return null;
         return new LocalSnapshot(layout, gestureConfig(source.values(), context));
-    }
-
-    private static ProviderSnapshot queryProviderSnapshot(android.content.Context context) {
-        if (context == null) return null;
-        try (final android.database.Cursor cursor = context.getContentResolver().query(android.net.Uri.parse(
-                "content://" + PREFS_AUTHORITY + "/home_layout"), null, null, null, null)) {
-            return decodeProviderSnapshot(cursor);
-        } catch (RuntimeException | Error unavailable) { return null; }
-    }
-
-    /** Root file publisher reuses the exact Provider decoder without impersonating a Context. */
-    public static LocalSnapshot readLocalSnapshot(android.content.Context context, android.database.Cursor cursor) {
-        try {
-            final ProviderSnapshot source = decodeProviderSnapshot(cursor);
-            if (source == null) return null;
-            final Snapshot layout = decodeLayout(source.values());
-            if (!validCombinedLayout(layout)) return null;
-            return new LocalSnapshot(layout, gestureConfig(source.values(), context));
-        } catch (RuntimeException | Error unavailable) { return null; }
     }
 
     private static ProviderSnapshot decodeProviderSnapshot(android.database.Cursor cursor) {
@@ -712,104 +712,19 @@ public final class HomeLayoutNativeEndpointOS4 {
         int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
         boolean widgetAllowMove, int[] folder, int[] backGesture, boolean folderAutoClose, int[] objectScales,
         boolean dockShowTitle, int[] recent, boolean drawerHideSearch, long policies, int dockHorizontalDelta, boolean infiniteScroll, boolean titleForceWhite) {
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
-            boolean widgetAllowMove, int[] folder, int[] backGesture, boolean folderAutoClose,
-            int[] objectScales, boolean dockShowTitle, int[] recent, boolean drawerHideSearch,
-            long policies, int dockHorizontalDelta, boolean infiniteScroll) {
-            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp, tweaks, title,
-                customTitles, widgetAllowMove, folder, backGesture, folderAutoClose, objectScales,
-                dockShowTitle, recent, drawerHideSearch, policies, dockHorizontalDelta, infiniteScroll, false);
-        }
-        public Snapshot { recent = recent == null ? null : recent.clone(); }
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
-            boolean widgetAllowMove, int[] folder, int[] backGesture, boolean folderAutoClose,
-            int[] objectScales, boolean dockShowTitle, int[] recent, boolean drawerHideSearch, long policies, int dockHorizontalDelta) {
-            this(acknowledgment,gridEnabled,cellX,cellY,knobEnabled,knobDeltaDp,tweaks,title,
-                customTitles,widgetAllowMove,folder,backGesture,folderAutoClose,objectScales,
-                dockShowTitle,recent,drawerHideSearch,policies,dockHorizontalDelta,false);
-        }
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
-            boolean widgetAllowMove, int[] folder, int[] backGesture, boolean folderAutoClose,
-            int[] objectScales, boolean dockShowTitle, int[] recent, boolean drawerHideSearch, long policies) {
-            this(acknowledgment,gridEnabled,cellX,cellY,knobEnabled,knobDeltaDp,tweaks,title,
-                customTitles,widgetAllowMove,folder,backGesture,folderAutoClose,objectScales,
-                dockShowTitle,recent,drawerHideSearch,policies,0);
-        }
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
-            boolean widgetAllowMove, int[] folder, int[] backGesture, boolean folderAutoClose,
-            int[] objectScales, boolean dockShowTitle, int[] recent, boolean drawerHideSearch) {
-            this(acknowledgment,gridEnabled,cellX,cellY,knobEnabled,knobDeltaDp,tweaks,title,
-                customTitles,widgetAllowMove,folder,backGesture,folderAutoClose,objectScales,
-                dockShowTitle,recent,drawerHideSearch,0);
+        public Snapshot {
+            recent = recent == null ? null : recent.clone();
         }
 
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
-            boolean widgetAllowMove, int[] folder, int[] backGesture, boolean folderAutoClose,
-            int[] objectScales, boolean dockShowTitle, int[] recent) {
-            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp, tweaks, title,
-                customTitles, widgetAllowMove, folder, backGesture, folderAutoClose, objectScales,
-                dockShowTitle, recent, false);
+        @Override public int[] recent() {
+            return recent == null ? null : recent.clone();
         }
 
-        @Override public int[] recent() { return recent == null ? null : recent.clone(); }
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
-            boolean widgetAllowMove, int[] folder, int[] backGesture, boolean folderAutoClose,
-            int[] objectScales, boolean dockShowTitle) {
-            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp, tweaks, title,
-                customTitles, widgetAllowMove, folder, backGesture, folderAutoClose, objectScales,
-                dockShowTitle, RECENT_DEFAULTS.clone());
-        }
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
-            boolean widgetAllowMove, int[] folder, int[] backGesture, boolean folderAutoClose, int[] objectScales) {
-            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp, tweaks, title,
-                customTitles, widgetAllowMove, folder, backGesture, folderAutoClose, objectScales, false);
-        }
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
-            boolean widgetAllowMove, int[] folder, int[] backGesture, boolean folderAutoClose) {
-            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp, tweaks, title,
-                customTitles, widgetAllowMove, folder, backGesture, folderAutoClose,
-                new int[]{0, 100, 0, 100, 0, 100});
-        }
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
-            boolean widgetAllowMove, int[] folder, int[] backGesture) {
-            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp, tweaks, title,
-                customTitles, widgetAllowMove, folder, backGesture, false);
-        }
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
-            boolean widgetAllowMove, int[] folder) {
-            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp, tweaks, title,
-                customTitles, widgetAllowMove, folder, new int[]{60, 100});
-        }
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles,
-            boolean widgetAllowMove) {
-            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp, tweaks, title,
-                customTitles, widgetAllowMove, new int[FOLDER_COUNT]);
-        }
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title, String[][] customTitles) {
-            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp, tweaks, title,
-                customTitles, false);
-        }
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks, int[] title) {
-            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp, tweaks, title,
-                new String[0][]);
-        }
-        public Snapshot(int acknowledgment, int gridEnabled, int cellX, int cellY,
-            int[] knobEnabled, int[] knobDeltaDp, int[] tweaks) {
-            this(acknowledgment, gridEnabled, cellX, cellY, knobEnabled, knobDeltaDp,
-                tweaks, new int[]{12, 12, -1, 0});
+        static Snapshot empty(int knobCount) {
+            return new Snapshot(ACK, 0, 0, 0, new int[knobCount], new int[knobCount],
+                new int[TWEAK_COUNT], new int[]{12, 12, -1, 0}, new String[0][], false,
+                new int[FOLDER_COUNT], new int[]{60, 100}, false, new int[]{0, 100, 0, 100, 0, 100},
+                false, RECENT_DEFAULTS, false, 0L, 0, false, false);
         }
     }
 
@@ -984,27 +899,14 @@ public final class HomeLayoutNativeEndpointOS4 {
         }
         boolean enabled = true;
         try {
-            final android.content.Context context =
-                com.sevtinge.hyperceiler.libhook.utils.api.ContextUtils.getContextNoError(
-                    com.sevtinge.hyperceiler.libhook.utils.api.ContextUtils.FlAG_ONLY_ANDROID);
+            final Context context = systemContext();
             if (context != null) {
-                final Object pm = context.getPackageManager();
-                if (pm != null) {
-                    final java.lang.reflect.Method getAppInfo = pm.getClass().getMethod(
-                        "getApplicationInfo", String.class, int.class);
-                    final Object info = getAppInfo.invoke(pm, MODULE_PACKAGE, 0);
-                    if (info != null) {
-                        enabled = info.getClass().getField("enabled").getBoolean(info);
-                    }
-                }
+                enabled = context.getPackageManager().getApplicationInfo(MODULE_PACKAGE, 0).enabled;
             }
-        } catch (NoSuchMethodException | NoSuchFieldException | IllegalAccessException stubUnavailable) {
-            enabled = true;
-        } catch (java.lang.reflect.InvocationTargetException target) {
-            final Throwable cause = target.getCause();
-            enabled = cause == null
-                || !"android.content.pm.PackageManager$NameNotFoundException".equals(cause.getClass().getName());
-        } catch (RuntimeException | Error ignored) {
+        } catch (PackageManager.NameNotFoundException missing) {
+            enabled = false;
+        } catch (RuntimeException | LinkageError unavailable) {
+            // A transient package service failure does not establish that the module was disabled.
             enabled = true;
         }
         lastPkgEnabled = enabled;
@@ -1054,7 +956,8 @@ public final class HomeLayoutNativeEndpointOS4 {
     public static void writeCombinedReply(Parcel reply, CombinedSnapshot result, boolean includeBack,
         boolean includeShortcut, boolean includeShortcutActions) {
         final CombinedSnapshot value = result == null ? unavailableCombined(null) : result;
-        final Snapshot layout = value.layout();
+        // The constructor already isolated this snapshot. Only the public getter needs another copy.
+        final Snapshot layout = value.layout;
         reply.setDataSize(0);
         reply.setDataPosition(0);
         reply.writeInt(includeShortcutActions ? COMBINED_SHORTCUT_ACTIONS_ACK
@@ -1106,7 +1009,7 @@ public final class HomeLayoutNativeEndpointOS4 {
                     || read.title() == null || read.title().length != TITLE_COUNT
                     || read.customTitles() == null || read.customTitles().length > 1024
                     || !validFolder(read.folder()) || !validBackGesture(read.backGesture())
-                    || !validObjectScales(read.objectScales()) || !validRecent(read.recent())) {
+                    || !validObjectScales(read.objectScales()) || !validRecent(read.recent)) {
                 return denied("snapshot shape is wrong: " + describe(read));
             }
             for (int index = 0; index < KNOB_ROWS.length; ++index) {
@@ -1131,7 +1034,7 @@ public final class HomeLayoutNativeEndpointOS4 {
             if ((read.policies() & ~(3L | SHORTCUT_MENU_POLICY | SHORTCUT_ACTION_POLICIES)) != 0) return denied("unsupported layout policy bits");
             final Snapshot accepted = new Snapshot(ACK, read.gridEnabled(), read.cellX(), read.cellY(),
             read.knobEnabled(), read.knobDeltaDp(), read.tweaks(), read.title(), read.customTitles(),
-            read.widgetAllowMove(), read.folder().clone(), read.backGesture().clone(), read.folderAutoClose(), read.objectScales().clone(), read.dockShowTitle(), read.recent().clone(), read.drawerHideSearch(), read.policies(), read.dockHorizontalDelta(), read.infiniteScroll(), read.titleForceWhite());
+            read.widgetAllowMove(), read.folder().clone(), read.backGesture().clone(), read.folderAutoClose(), read.objectScales().clone(), read.dockShowTitle(), read.recent, read.drawerHideSearch(), read.policies(), read.dockHorizontalDelta(), read.infiniteScroll(), read.titleForceWhite());
             final String summary = describe(accepted);
             if (!summary.equals(lastAccepted)) {
                 lastAccepted = summary;
@@ -1157,8 +1060,7 @@ public final class HomeLayoutNativeEndpointOS4 {
             lastDenied = why;
             com.sevtinge.hyperceiler.common.log.ModuleLog.w(TAG, "layout endpoint denied: " + why);
         }
-        return new Snapshot(ACK, 0, 0, 0, new int[KNOB_ROWS.length], new int[KNOB_ROWS.length],
-            new int[TWEAK_COUNT]);
+        return Snapshot.empty(KNOB_ROWS.length);
     }
 
     private static String describe(Snapshot snapshot) {
@@ -1183,7 +1085,7 @@ public final class HomeLayoutNativeEndpointOS4 {
         text.append(" dock_show_title=").append(snapshot.dockShowTitle());
         text.append(" infinite_scroll=").append(snapshot.infiniteScroll());
         text.append(" drawer_hide_search=").append(snapshot.drawerHideSearch()).append(" policies=").append(snapshot.policies());
-        text.append(" recent=").append(java.util.Arrays.toString(snapshot.recent()));
+        text.append(" recent=").append(java.util.Arrays.toString(snapshot.recent));
         text.append(" object_scales=").append(java.util.Arrays.toString(snapshot.objectScales()));
         return text.toString();
     }
@@ -1353,34 +1255,32 @@ public final class HomeLayoutNativeEndpointOS4 {
         "task_view_header_horizontal_offset", "home_recent_animation_speed", "home_recent_task_view_height",
         "task_view_horizontal1", "task_view_horizontal2", "home_recent_vertical_task_view_card_size",
         "home_recent_text_size", "home_recent_text_color", "home_recent_freeform_background_color"};
-    public static void writeRecent(Parcel reply, int[] values) {
-        final int[] snapshot = values == null ? null : values.clone();
-        if (!validRecent(snapshot)) throw new IllegalArgumentException("invalid recents snapshot");
+    public static final int RECENT_HEADER_MAGIC = 0x48435248;
+
+    // The record owns this array. Write both protocol sections from the same validated revision.
+    static int writeRecent(Parcel reply, Snapshot layout) {
+        final int[] recent = layout.recent == null ? RECENT_DEFAULTS : layout.recent;
+        if (!validRecent(recent)) throw new IllegalArgumentException("invalid recents snapshot");
         reply.writeInt(RECENT_MAGIC);
         reply.writeInt(11); // HCRC v1 is unchanged for old native clients.
-        for (int i=0;i<11;++i) reply.writeInt(snapshot[i]);
+        for (int i = 0; i < 11; ++i) reply.writeInt(recent[i]);
+        return recent[11] | (recent[12] << 1);
     }
-    public static final int RECENT_HEADER_MAGIC = 0x48435248;
-    public static void writeRecentHeader(Parcel reply, int[] values) {
-        final int[] snapshot = values == null ? null : values.clone();
-        if (!validRecent(snapshot)) throw new IllegalArgumentException("invalid recents header snapshot");
-        reply.writeInt(RECENT_HEADER_MAGIC);
-        reply.writeInt(snapshot[11] | (snapshot[12] << 1));
-    }
-    public static int[] recentDefaults() { return RECENT_DEFAULTS.clone(); }
+
+    private static final int[] RECENT_MIN = {0, 0, 0, 10, 30, 50, 50, 50, -1};
+    private static final int[] RECENT_MAX = {180, 150, 150, 500, 70, 150, 150, 150, 30};
+
     private static boolean validRecent(int[] values) {
         if (values==null || values.length!=RECENT_DEFAULTS.length) return false;
-        final int[] low={0,0,0,10,30,50,50,50,-1}, high={180,150,150,500,70,150,150,150,30};
-        for(int i=0;i<low.length;++i) if(values[i]<low[i] || values[i]>high[i]) return false;
+        for (int i = 0; i < RECENT_MIN.length; ++i)
+            if (values[i] < RECENT_MIN[i] || values[i] > RECENT_MAX[i]) return false;
         return values[11]>=0 && values[11]<=1 && values[12]>=0 && values[12]<=1;
     }
     private static int[] readRecent(java.util.Map<String, Object> values) {
         final int[] result = RECENT_DEFAULTS.clone();
-        final int[] low = {0,0,0,10,30,50,50,50,-1};
-        final int[] high = {180,150,150,500,70,150,150,150,30};
         for (int i=0;i<RECENT_KEYS.length;++i) {
             int value = readInt(values, RECENT_KEYS[i], result[i]);
-            if (i>=low.length || value>=low[i] && value<=high[i]) result[i]=value;
+            if (i >= RECENT_MIN.length || value >= RECENT_MIN[i] && value <= RECENT_MAX[i]) result[i] = value;
         }
         result[11] = readBit(values, HomeLayoutPrefsSnapshot.RECENT_ICON_KEY);
         result[12] = readBit(values, HomeLayoutPrefsSnapshot.RECENT_TEXT_KEY);
@@ -1576,11 +1476,11 @@ public final class HomeLayoutNativeEndpointOS4 {
     static boolean uidBelongsToLauncher(int uid) {
         if (uid < 10000) return false;
         try {
-            final android.content.Context context =
-                com.sevtinge.hyperceiler.libhook.utils.api.ContextUtils.getContextNoError(
-                    com.sevtinge.hyperceiler.libhook.utils.api.ContextUtils.FlAG_ONLY_ANDROID);
-            if (context == null || context.getPackageManager() == null) return false;
-            final String[] packages = context.getPackageManager().getPackagesForUid(uid);
+            final Context context = systemContext();
+            if (context == null) return false;
+            final PackageManager pm = context.getPackageManager();
+            if (pm == null) return false;
+            final String[] packages = pm.getPackagesForUid(uid);
             if (packages == null) return false;
             for (String name : packages) if ("com.miui.home".equals(name)) return true;
         } catch (RuntimeException unavailable) { return false; }

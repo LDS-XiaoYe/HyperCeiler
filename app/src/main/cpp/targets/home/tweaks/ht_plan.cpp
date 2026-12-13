@@ -1668,6 +1668,33 @@ void LocateSites(const CodeView& code, const Config& want, LocatedSites* out) {
 
 namespace {
 
+bool ValidateFolderColumnSites(const CodeView& code, const LocatedSites& s) {
+    if (s.colsReadCount == 0 || s.colsReadCount > 128 ||
+        (s.colsThreadLoad & 0xffc003ffu) != (0xf9400000u | (26u << 5))) return false;
+    for (uint32_t i = 0; i < s.colsReadCount; ++i) {
+        uint32_t table = 0, read = 0;
+        const uint32_t original = s.colsReadWord[i];
+        if ((original & 0xffc00000u) != 0xf9400000u ||
+            ((original >> 10) & 0xfffu) * 8u != s.colsOffset ||
+            !code.Word(s.colsReadVa[i] - 4, &table) ||
+            (table & ~31u) != s.colsThreadLoad ||
+            (table & 31u) != ((original >> 5) & 31u) ||
+            !code.Word(s.colsReadVa[i], &read) ||
+            (read != original && (!a64::IsMovz(read) ||
+             a64::MovzRd(read) != (original & 31u) ||
+             a64::MovzImm(read) < 2 || a64::MovzImm(read) > 32 ||
+             (a64::MovzImm(read) & 1u)))) return false;
+    }
+
+    uint32_t mw = 0, sw = 0;
+    if (!code.Word(s.movzVa, &mw) || !code.Word(s.storeVa, &sw)) return false;
+    if (!a64::IsMovz(mw) || a64::MovzRd(mw) != s.movzRd) return false;
+    const uint32_t imm = a64::MovzImm(mw);
+    if (imm < 2u || imm > 32u || (imm & 1u) != 0u) return false;
+    return s.colsOffset && a64::IsStrXUimm(sw, s.colsOffset)
+        && s.storeVa > s.movzVa && s.storeVa - s.movzVa <= 20u;
+}
+
 bool ValidateSitesImpl(const CodeView& code, LocatedSites& s) {
     if (s.ok9) {
         uint32_t p0 = 0, p1 = 0;
@@ -1686,33 +1713,7 @@ bool ValidateSitesImpl(const CodeView& code, LocatedSites& s) {
         }
     }
     if (s.ok16) {
-        if (s.colsReadCount == 0 || s.colsReadCount > 128 ||
-            (s.colsThreadLoad & 0xffc003ffu) != (0xf9400000u | (26u << 5))) return false;
-        for (uint32_t i = 0; i < s.colsReadCount; ++i) {
-            uint32_t table = 0, read = 0;
-            const uint32_t original = s.colsReadWord[i];
-            if ((original & 0xffc00000u) != 0xf9400000u ||
-                ((original >> 10) & 0xfffu) * 8u != s.colsOffset ||
-                !code.Word(s.colsReadVa[i] - 4, &table) ||
-                (table & ~31u) != s.colsThreadLoad ||
-                (table & 31u) != ((original >> 5) & 31u) ||
-                !code.Word(s.colsReadVa[i], &read) ||
-                (read != original && (!a64::IsMovz(read) ||
-                 a64::MovzRd(read) != (original & 31u) ||
-                 a64::MovzImm(read) < 2 || a64::MovzImm(read) > 32 ||
-                 (a64::MovzImm(read) & 1u)))) return false;
-        }
-
-        uint32_t mw = 0, sw = 0;
-        if (!code.Word(s.movzVa, &mw) || !code.Word(s.storeVa, &sw)) return false;
-        if (!a64::IsMovz(mw) || a64::MovzRd(mw) != s.movzRd) return false;
-        const uint32_t imm = a64::MovzImm(mw);
-        if (imm != kFolderColsOrigSmi) {
-            if (imm < 2u || imm > 32u || (imm & 1u) != 0u) return false;
-        }
-        if (!s.colsOffset || !a64::IsStrXUimm(sw, s.colsOffset))
-            return false;
-        if (s.storeVa <= s.movzVa || s.storeVa - s.movzVa > 20u) return false;
+        if (!ValidateFolderColumnSites(code, s)) return false;
 
         if (s.ok16sq) {
             uint32_t tallW = 0, wideW = 0;
@@ -1869,33 +1870,7 @@ bool ValidateSites(const CodeView& code, LocatedSites& s) {    if (!s.AnyOk()) r
     }
 
     if (s.ok16) {
-        if (s.colsReadCount == 0 || s.colsReadCount > 128 ||
-            (s.colsThreadLoad & 0xffc003ffu) != (0xf9400000u | (26u << 5))) return false;
-        for (uint32_t i = 0; i < s.colsReadCount; ++i) {
-            uint32_t table = 0, read = 0;
-            const uint32_t original = s.colsReadWord[i];
-            if ((original & 0xffc00000u) != 0xf9400000u ||
-                ((original >> 10) & 0xfffu) * 8u != s.colsOffset ||
-                !code.Word(s.colsReadVa[i] - 4, &table) ||
-                (table & ~31u) != s.colsThreadLoad ||
-                (table & 31u) != ((original >> 5) & 31u) ||
-                !code.Word(s.colsReadVa[i], &read) ||
-                (read != original && (!a64::IsMovz(read) ||
-                 a64::MovzRd(read) != (original & 31u) ||
-                 a64::MovzImm(read) < 2 || a64::MovzImm(read) > 32 ||
-                 (a64::MovzImm(read) & 1u)))) return false;
-        }
-
-        uint32_t mw = 0, sw = 0;
-        if (!code.Word(s.movzVa, &mw) || !code.Word(s.storeVa, &sw)) return false;
-        if (!a64::IsMovz(mw) || a64::MovzRd(mw) != s.movzRd) return false;
-        const uint32_t imm = a64::MovzImm(mw);
-        if (imm != kFolderColsOrigSmi) {
-            if (imm < 2u || imm > 32u || (imm & 1u) != 0u) return false;
-        }
-        if (!s.colsOffset || !a64::IsStrXUimm(sw, s.colsOffset))
-            return false;
-        if (s.storeVa <= s.movzVa || s.storeVa - s.movzVa > 20u) return false;
+        if (!ValidateFolderColumnSites(code, s)) return false;
         if (s.gateVa != 0) {
             uint32_t gw = 0;
             if (!code.Word(s.gateVa, &gw)) return false;
