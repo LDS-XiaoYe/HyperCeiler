@@ -1820,6 +1820,8 @@ bool ensure_dart_library() {
     return true;
 }
 
+void prime_recents_haptic(const home_layout::features::Code& code);
+
 bool ensure_runtime_features() {
     // General discovery belongs to the worker. Only the first-render geometry
     // dependency subset may run before it under the same setup lease; this
@@ -1848,6 +1850,7 @@ bool ensure_runtime_features() {
     // symbol/XZ lookup, Binder call or waiting on another worker. Delaying these
     // until the general bank is ready caches stock icon widgets and Dock offsets.
     if(g_first_render_discovery) {
+        if(hc_recents_haptic_scroll_enabled())prime_recents_haptic(*code);
         if(g_capacity_requested.load(std::memory_order_acquire))
             g_runtime_features.capacity=home_layout::features::capacity_feature(*code);
         if(g_knobs[6].requested.load(std::memory_order_relaxed)||g_knobs[7].requested.load(std::memory_order_relaxed)) {
@@ -1910,7 +1913,8 @@ bool ensure_runtime_features() {
     found.freeform_shortcut = home_layout::features::shortcut_actions::resolve_freeform(*code);
     if (found.freeform_shortcut)
         found.freeform_shortcut_click = home_layout::features::shortcut_actions::resolve_freeform_click(*code);
-    found.recents_haptic=home_layout::haptic::resolve(*code);
+    found.recents_haptic=g_runtime_features.recents_haptic;
+    if(!found.recents_haptic)found.recents_haptic=home_layout::haptic::resolve(*code);
     found.prestart=home_layout::features::prestart::resolve(*code);
     const char* recent_failure=nullptr;
     found.recent=home_layout::features::recent::resolve(*code,&recent_failure);
@@ -3578,21 +3582,22 @@ void bind_folder_geometry() {
     if(allocator_hits!=1)return;
     home_layout::FolderGeometryContract contract;
     const std::array<std::vector<uint32_t>,2> consumers={bodies[0],bodies[1]};
+    const auto getter=g_runtime_features.geometry?g_runtime_features.geometry->landing.origin_getter:0;
     if(!home_layout::folder_geometry_contract(consumers,va,g_grid_field,calls,contract,
-        [](uint32_t address,size_t count,std::vector<uint32_t>& out){return dart_words(address,count,out);})){
+        [](uint32_t address,size_t count,std::vector<uint32_t>& out){return dart_words(address,count,out);},getter,bodies[2])){
         layout_contract_declined(6,20,"geometry instruction/branch/callee profile or frame role aliases changed");return;
     }
     const void *entries[]={reinterpret_cast<void *>(hc_layout_folder_0_entry),
         reinterpret_cast<void *>(hc_layout_folder_1_entry),reinterpret_cast<void *>(hc_layout_folder_2_entry),
         reinterpret_cast<void *>(hc_layout_folder_3_entry),reinterpret_cast<void *>(hc_layout_folder_4_entry)};
     std::array<Slot,5> candidates{};
-    for(unsigned i=0;i<5;++i){const unsigned owner=(i<2||i==4)?0:1;
+    for(unsigned i=0;i<contract.site_count();++i){const unsigned owner=(i<2||i==4)?0:1;
         auto& slot=candidates[i];
         if(!bind_dart_target(va[owner]+contract.site[i],slot.address,slot.source,slot.original_words))return;
         slot.replacement=const_cast<void*>(entries[i]);slot.original=&hc_layout_folder_original[i];}
     g_folder_geometry_contract=contract;
-    for(unsigned i=0;i<5;++i){g_slots[kFolderGeometrySlotBase+i]=candidates[i];hc_layout_folder_resume[i]=candidates[i].address+16;}
-    __android_log_print(ANDROID_LOG_INFO,kTag,"folder geometry bank bound at semantic sites=%zu first=%#llx",candidates.size(),
+    for(unsigned i=0;i<contract.site_count();++i){g_slots[kFolderGeometrySlotBase+i]=candidates[i];hc_layout_folder_resume[i]=candidates[i].address+16;}
+    __android_log_print(ANDROID_LOG_INFO,kTag,"folder geometry bank bound at semantic sites=%u first=%#llx",contract.site_count(),
         static_cast<unsigned long long>(candidates[0].address));
 }
 
@@ -5260,7 +5265,7 @@ bool bind_recents_haptic() {
             __android_log_print(ANDROID_LOG_WARN,kTag,"recents card haptic unavailable stage=%u reason=%s; original scroll retained",stage,reason);
         return false;
     };
-    if(!g_dart||!ensure_runtime_features())return declined(1,"executable inventory unavailable");
+    if(!g_dart||(!g_runtime_features.recents_haptic&&!ensure_runtime_features()))return declined(1,"executable inventory unavailable");
     if(!g_runtime_features.recents_haptic)return declined(2,"notification/metrics/card-extent graph missing or ambiguous");
     const auto& p=*g_runtime_features.recents_haptic;
     const std::array<void*,7> entries={reinterpret_cast<void*>(hc_recentshaptic_0_entry),reinterpret_cast<void*>(hc_recentshaptic_1_entry),
@@ -5278,6 +5283,30 @@ bool bind_recents_haptic() {
     g_recents_haptic_bind_failure.store(0,std::memory_order_relaxed);
     __android_log_print(ANDROID_LOG_INFO,kTag,"recents card haptic executable graph bound mask=%#x notification_cids=%u/%u/%u; independently proven notification/extent families, no fixed addresses or private symbols",p.site_mask,p.start_cid,p.update_cid,p.end_cid);
     return true;
+}
+
+void publish_recents_haptic() {
+    const auto haptic_plan=std::atomic_load_explicit(&g_recents_haptic_routing,std::memory_order_acquire);
+    bool haptic_ready=bool(haptic_plan)&&haptic_plan->site_mask;
+    if(haptic_plan)for(size_t i=0;i<7;++i)if(haptic_plan->site_mask&(1u<<i))
+        haptic_ready&=nhk::slot_ready(g_slots[kRecentsHapticSlotBase+i])&&hc_recentshaptic_originals[i];
+    hc_recents_haptic_ready(haptic_ready);
+}
+
+// Missing the initial drag notification silences the entire fling. Install this
+// independent group before scanning the remaining features, using the profile
+// already read by the worker. Normal slot adoption also retries partial installs.
+void prime_recents_haptic(const home_layout::features::Code& code) {
+    g_runtime_features.recents_haptic=home_layout::haptic::resolve(code);
+    if(!g_runtime_features.recents_haptic||!bind_recents_haptic())return;
+#ifdef HYPERCEILER_DOCK_NATIVE_MOTION
+    if(!home_madvise_prepare_first_render())return;
+#endif
+    std::vector<size_t> order;
+    for(size_t i=0;i<7;++i)
+        if(g_slots[kRecentsHapticSlotBase+i].address)order.push_back(kRecentsHapticSlotBase+i);
+    if(nhk::ensure_slots_live(g_slots,slot_host(),order)&&bank_live(order))
+        publish_recents_haptic();
 }
 
 bool bind_shortcut_management() {
@@ -5808,7 +5837,7 @@ size_t publish_hooks() {
             && nhk::slot_ready(g_slots[kGadgetBridgeSlot + 1])
             && nhk::slot_ready(g_slots[kGadgetBridgeSlot + 2])), __ATOMIC_RELEASE);
     bool folder_ready = true;
-    for (size_t i = 0; i < 5; ++i) folder_ready &= nhk::slot_ready(g_slots[kFolderGeometrySlotBase + i]);
+    for (size_t i = 0; i < g_folder_geometry_contract.site_count(); ++i) folder_ready &= nhk::slot_ready(g_slots[kFolderGeometrySlotBase + i]);
     folder_ready &= nhk::slot_ready(g_slots[kKnobHookSlotBase + 2])
         && nhk::slot_ready(g_slots[kKnobHookSlotBase + 3]);
     const bool drop_ready = nhk::slot_ready(g_slots[kDropGeometrySlotBase])
@@ -5851,6 +5880,9 @@ size_t publish_hooks() {
         g_dock_horizontal_delta.load(std::memory_order_acquire)!=0
         && nhk::slot_ready(g_slots[kKnobHookSlotBase+4])),__ATOMIC_RELEASE);
     publish_indicator_dot_delta();
+    if(folder_ready&&g_folder_geometry_contract.split_origin)
+        for(unsigned i:{0u,2u})__atomic_store_n(&hc_layout_folder_resume[i],
+            reinterpret_cast<uintptr_t>(hc_layout_folder_original[i]),__ATOMIC_RELEASE);
     __atomic_store_n(&hc_layout_folder_enabled, folder_ready ? 1u : 0u, __ATOMIC_RELEASE);
     __atomic_store_n(&hc_layout_drop_enabled, drop_ready ? 1u : 0u, __ATOMIC_RELEASE);
     return live;
@@ -5873,11 +5905,7 @@ void publish_indicator_dot_delta() {
     g_prestart_ready.store(nhk::slot_ready(g_slots[kPrestartSlot])&&hc_prestart_original,std::memory_order_release);
     g_report_ready.store(nhk::slot_ready(g_slots[kReportSlot])&&hc_report_original,std::memory_order_release);
     g_shortcuts_ready.store(nhk::slot_ready(g_slots[kShortcutManagementSlot])&&hc_shortcuts_original,std::memory_order_release);
-    const auto haptic_plan=std::atomic_load_explicit(&g_recents_haptic_routing,std::memory_order_acquire);
-    bool haptic_ready=bool(haptic_plan)&&haptic_plan->site_mask;
-    if(haptic_plan)for(size_t i=0;i<7;++i)if(haptic_plan->site_mask&(1u<<i))
-        haptic_ready&=nhk::slot_ready(g_slots[kRecentsHapticSlotBase+i])&&hc_recentshaptic_originals[i];
-    hc_recents_haptic_ready(haptic_ready);
+    publish_recents_haptic();
     bool widget_ready=g_runtime_features.widget&& !g_runtime_features.widget->builders.empty();
     if(widget_ready)for(size_t i=0;i<g_runtime_features.widget->builders.size();++i)
         widget_ready&=nhk::slot_ready(g_slots[kWidgetScaleSlot+i])&&hc_widget_scale_originals[i];
@@ -6138,7 +6166,8 @@ void *worker(void *) {
 #ifndef HYPERCEILER_HYOS_BACKEND
     // The synchronous libapp.so callback installs the scale hooks before
     // Flutter builds the first page. HYOS drains loader events on its worker.
-    needs_first_render |= scale_requested;
+    needs_first_render |= scale_requested || config.knobs[2].enabled
+        || config.knobs[3].enabled || config.knobs[4].enabled;
 #endif
     await_first_render(queried && needs_first_render);
     // General discovery belongs to this worker. The loader's first-use pass

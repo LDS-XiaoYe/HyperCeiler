@@ -147,17 +147,30 @@ inline std::optional<LayoutScalarFeature> layout_scalar_feature(const Code& code
             uint32_t to=0;
             if(b[i+1]!=0x4ea01c01u||!ldd(b[i+2],29,0)||b[i+3]!=(margin?0x1e613802u:0x1e611802u)
                 ||!target(b[i],f.va+uint32_t(i*4),to))continue;
-            const auto source=sources.find(to);if(source==sources.end()||(!margin&&!folder_row_consumer(code,f,i)))continue;
-            runtime_contract::ScalarSource proved;
-            if(margin) {
-                if(!frame_slot(b,imm9(b[i+2])))continue;
-                proved=source->second.fields;
-            } else if(!runtime_contract::layout_scalar(b,f.va,config,source->second.screen,false,
-                    [&](uint32_t target,Body& out){return code.body(target,out);},proved))continue;
+            if(!frame_slot(b,imm9(b[i+2]))||(!margin&&!folder_row_consumer(code,f,i)))continue;
+            auto source=sources.find(to);
+            uint32_t size=0;
+            if(!margin&&source==sources.end()) {
+                // The folder controller can forward the shared grid height.
+                // Hook its own return, never the getter used by other layouts.
+                Body wrapper;
+                if(!code.body(to,wrapper)||!frame_size(wrapper)||wrapper.size()<7)continue;
+                const size_t call=wrapper.size()-4;
+                uint32_t inner=0;
+                if(!target(wrapper[call],to+uint32_t(call*4),inner)
+                    ||!runtime_contract::epilogue(wrapper,call+1)
+                    ||!passes_return_points(wrapper,std::array<size_t,1>{call}))continue;
+                source=sources.find(inner);
+                size=uint32_t(wrapper.size()*4);
+            }
+            if(source==sources.end())continue;
+            auto proved=source->second.fields;
+            proved.target=to;
+            if(!size)size=source->second.size;
             if(result&&result->source.target!=proved.target)return {};
             // Multiple callers of one proved getter are supporting evidence,
             // never alternative hook targets or a first-match fallback.
-            if(!result)result=LayoutScalarFeature{f.va,source->second.screen,source->second.size,proved,{}};
+            if(!result)result=LayoutScalarFeature{f.va,source->second.screen,size,proved,{}};
             else result->consumer=f.va;
             if(margin)result->margin_callers.push_back(f.va+uint32_t((i+1)*4));
         }

@@ -90,17 +90,22 @@ inline bool folder_return_site(std::span<const uint32_t> body, unsigned rn,
 inline bool folder_center_pool(std::span<const uint32_t> body, uint32_t &pool) {
     unsigned hits = 0; uint32_t found = 0;
     for (size_t i = 0; i + 3 < body.size(); ++i) {
-        if (body[i] != 0x7100043f || body[i + 1] != 0x54000061
-            || (body[i + 2] & 0xffc003ff) != 0xf9400360
+        if ((body[i] & 0xfffffc1f) != 0x7100041f || body[i + 1] != 0x54000061
+            || (body[i + 2] & 0xffc003e0) != 0xf9400360
             || (body[i + 3] & 0xfc000000) != 0x14000000) continue;
         int32_t jump = int32_t(body[i + 3] & 0x03ffffff);
         if (jump & 0x02000000) jump -= 0x04000000;
         const int64_t join = int64_t(i + 3) + jump;
-        if (join <= int64_t(i + 3) || join + 3 >= int64_t(body.size())
-            || body[size_t(join)] != 0x6b16001f
-            || body[size_t(join + 1)] != 0x54000041
-            || (body[size_t(join + 2)] & 0xffc003ff) != 0xf9400360
-            || body[size_t(join + 3)] != 0xaa1d03ef) continue;
+        // The selected alignment can stay in a temporary until the null fallback.
+        const uint32_t reg = body[i + 2] & 31;
+        if (reg == 22 || reg == 31 || join <= int64_t(i + 3) || join + 3 >= int64_t(body.size())
+            || body[join] != (0x6b16001fu | (reg << 5))
+            || (body[join + 2] & 0xffc003ff) != 0xf9400360) continue;
+        if (reg == 0) {
+            if (body[join + 1] != 0x54000041 || body[join + 3] != 0xaa1d03ef) continue;
+        } else if (join + 5 >= int64_t(body.size()) || body[join + 1] != 0x54000061
+                   || body[join + 3] != 0x14000002 || body[join + 4] != (0xaa0003e0u | (reg << 16))
+                   || body[join + 5] != 0xaa1d03ef) continue;
         found = ((body[i + 2] >> 10) & 4095) * 8; ++hits;
     }
     if (hits != 1 || !found) return false;

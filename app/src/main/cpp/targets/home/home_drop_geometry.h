@@ -24,10 +24,11 @@ using DropGeometryFields = GridFieldOffsets;
 inline DropGeometryFields drop_geometry_fields(const GridFieldOffsets &found) { return found; }
 struct DropGeometryContract {
     uint32_t site[2]{};
+    uint32_t origin_getter=0;
     int32_t receiver=0,column=0,row=0,width=0,height=0;
 };
 inline bool drop_geometry_contract(const home_dynamic::Body& b,uint32_t va,uint32_t config,
-    uint32_t rx,const GridFieldOffsets& fields,DropGeometryContract& out) {
+    uint32_t rx,const GridFieldOffsets& fields,DropGeometryContract& out,uint32_t getter=0) {
     using namespace home_dynamic;DropGeometryContract f;
     if(!fields.usable()||!receiver_slot(b,1,f.receiver)||!receiver_slot(b,2,f.column)
         ||!receiver_slot(b,3,f.row))return false;
@@ -44,12 +45,15 @@ inline bool drop_geometry_contract(const home_dynamic::Body& b,uint32_t va,uint3
     for(unsigned i=0;i<5;++i){if(!frame_slot(b,locals[i]))return false;
         for(unsigned j=0;j<i;++j)if(locals[i]==locals[j])return false;}
     for(size_t i=1;i+9<b.size();++i){uint32_t to=0;
-        if(target(b[i-1],va+(i-1)*4,to)&&to==config&&ldw(b[i],0,1)&&imm9(b[i])==fields.origin
-            &&b[i+1]==0x8b1c8021u&&b[i+2]==0xfc407020u
-            &&ldx(b[i+3],29,0)&&imm9(b[i+3])==f.column&&b[i+4]==0x9e620001u
-            &&ldd(b[i+5],29,2)&&imm9(b[i+5])==f.width&&b[i+6]==0x1e620823u
-            &&b[i+7]==0x1e632801u&&std_(b[i+8],29,1)&&imm9(b[i+8])==f.width) {
-            f.site[0]=i*4;++sites[0];
+        if(target(b[i-1],va+(i-1)*4,to)&&to==(getter?getter:config)
+            &&(getter||(ldw(b[i],0,1)&&imm9(b[i])==fields.origin
+                &&b[i+1]==0x8b1c8021u&&b[i+2]==0xfc407020u))) {
+            const size_t j=getter?i:i+3;
+            if(ldx(b[j],29,0)&&imm9(b[j])==f.column&&b[j+1]==0x9e620001u
+                &&ldd(b[j+2],29,2)&&imm9(b[j+2])==f.width&&b[j+3]==0x1e620823u
+                &&b[j+4]==0x1e632801u&&std_(b[j+5],29,1)&&imm9(b[j+5])==f.width) {
+                f.origin_getter=getter;f.site[0]=i*4;++sites[0];
+            }
         }
         if(i>=2&&target(b[i-2],va+(i-2)*4,to)&&to==rx&&b[i-1]==0xaa0003e1u
             &&ldx(b[i],29,0)&&imm9(b[i])==f.row&&b[i+1]==0x9e620000u
@@ -108,7 +112,16 @@ inline bool drop_geometry_body(uintptr_t fp, uint64_t heap, uintptr_t saved,
             && columns >= 1 && rows >= 1
             && column >= 0 && column < columns
             && row >= 0 && row < rows;
-        workspace_write(saved, 8, origin);
+        // With the getter, replay ldur/scvtf/ldur/fmul. The original fadd
+        // follows the splice and consumes d0 (origin) and d3 (column * stride).
+        if (f.origin_getter) {
+            const double width = valid ? g[2] : raw_width;
+            d(1, double(column));
+            d(2, width);
+            d(3, double(column) * width);
+        } else {
+            workspace_write(saved, 8, origin);
+        }
         d(0, raw_x + (valid ? g[0] : 0));
         workspace_write(saved, 0, column);
         if (valid) {

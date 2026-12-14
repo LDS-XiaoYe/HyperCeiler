@@ -2,6 +2,7 @@
 #pragma once
 #include "home_workspace_geometry.h"
 #include "home_dynamic_layout.h"
+#include "home_scalar_feature_resolver.h"
 #include <array>
 #include <span>
 #include <map>
@@ -97,6 +98,8 @@ inline constexpr uint32_t kFolderPreviewProfile[] = {
 // Read-only binding contract; no callback allocations or movable Dart roots persist here.
 struct FolderGeometryContract {
     uint32_t site[5]{};
+    bool split_origin=false;
+    unsigned site_count() const {return split_origin?4:5;}
     // Semantic local roles from each owning profile; values are current byte offsets.
     std::array<std::array<int32_t,8>,2> frame{};
 };
@@ -144,7 +147,7 @@ inline bool folder_helper(uint32_t target,bool init,const FolderGeometryCalls& c
 template<class Read>
 inline bool folder_geometry_contract(const std::array<std::vector<uint32_t>,2>& body,
     const uint32_t* va,const GridFieldOffsets& f,const FolderGeometryCalls& calls,
-    FolderGeometryContract& out,Read read){
+    FolderGeometryContract& out,Read read,uint32_t getter=0,const home_dynamic::Body& config={}){
     if(!f.usable()||!calls.config||!calls.find||!calls.transform||!calls.rx||!calls.rtl||!calls.offset)return false;
     out={};std::map<uint32_t,uint32_t> operands;
     uint32_t init_target=0,throw_target=0;
@@ -155,8 +158,40 @@ inline bool folder_geometry_contract(const std::array<std::vector<uint32_t>,2>& 
         if(b.size()<ref.size()||b.size()>4096||b[0]!=ref[0]||b[1]!=ref[1])return false;
         const auto size=home_dynamic::frame_size(b);if(!size)return false;
         for(size_t i=0;i<b.size();++i)if(b[i]!=0xd503201fu)map.push_back(i);
+        // Inlined currentConfig replaces the receiver diamond and call. Keep
+        // the original branch identities, mapping both arms to the same entry.
+        const size_t origin=std::find(ref.begin(),ref.end(),0xb843b001u)-ref.begin();
+        const bool split=map.size()!=ref.size();
+        if(owner&&split!=out.split_origin)return false;
+        out.split_origin=split;
+        if(split) {
+            if(!getter||config.size()<10||origin>=ref.size()||!runtime_contract::epilogue(config,config.size()-3))return false;
+            const size_t span=config.size()-6; // exclude prologue and epilogue
+            for(size_t j=3;j<origin;++j) {
+                if(ref[j]!=kFolderConfigCall||ref[j+1]==0xb843b001u)continue;
+                const size_t start=j-3;
+                uint32_t callee=0;
+                if(start+span>map.size()||map[start+span-1]!=map[start]+span-1
+                    ||!folder_call_target(b[map[start+span-1]],va[owner]+uint32_t(map[start+span-1]*4),callee)||callee!=calls.rx
+                    ||!features::scalar_config_read({va[owner],b},map[start+span-1],calls.config,config))return false;
+                const size_t entry=map[start];
+                map.erase(map.begin()+start,map.begin()+start+span);
+                map.insert(map.begin()+start,4,entry);
+            }
+            if(origin>=map.size())return false;
+            const auto resume=map[origin];
+            map.insert(map.begin()+origin,3,resume);
+        }
         if(map.size()!=ref.size())return false;
         for(size_t j=0;j<ref.size();++j){const uint32_t old=ref[j],w=b[map[j]];
+            if(split) {
+                if(j==origin-1) {
+                    uint32_t target=0;
+                    if(!folder_call_target(w,va[owner]+uint32_t(map[j]*4),target)||target!=getter)return false;
+                    j+=3;continue;
+                }
+                if(j+3<origin-1&&ref[j+3]==kFolderConfigCall){j+=3;continue;}
+            }
             if(old>=kFolderConfigCall&&old<=kFolderThrowCall){
                 uint32_t target=0;if(!folder_call_target(w,va[owner]+uint32_t(map[j]*4),target))return false;
                 const uint32_t named[]={calls.config,calls.find,calls.transform,calls.rx,calls.rtl,calls.offset};
@@ -246,10 +281,11 @@ inline bool folder_geometry_contract(const std::array<std::vector<uint32_t>,2>& 
     out.frame[0][5]=outgoing;
     // Resolve each replay window by semantic instruction identity. NOPs inside a
     // replay are refused; every original branch/GC call was checked against this map.
-    for(unsigned i=0;i<5;++i){const unsigned owner=(i<2||i==4)?0:1;const auto ref=refs[owner];
+    for(unsigned i=0;i<out.site_count();++i){const unsigned owner=(i<2||i==4)?0:1;const auto ref=refs[owner];
         const auto& spec=kFolderGeometrySites[i];size_t hits=0,index=0;
         for(size_t j=0;j+4<=ref.size();++j)if(std::equal(spec.words,spec.words+4,ref.begin()+j)){index=j;++hits;}
         if(hits!=1)return false;
+        if(out.split_origin&&(i==0||i==2))index+=3;
         for(unsigned j=1;j<4;++j)if(at[owner][index+j]!=at[owner][index]+j)return false;
         out.site[i]=uint32_t(at[owner][index]*4);
         for(size_t j=0;j<ref.size();++j){int32_t delta=0;uint32_t mask=0;
@@ -294,7 +330,19 @@ inline bool folder_geometry_body(uintptr_t fp, uint64_t heap,
         if (clear) workspace_write(saved, 168 + n * 16, uint64_t{0});
     };
     bool valid = false;
-    if (kind == 0) {
+    if (contract->split_origin && (kind == 0 || kind == 2)) {
+        // The verified getter leaves GridInfo in X0 and origin.x in D0.
+        // Resume via the original trampoline so Dart reloads its own locals.
+        double g[4];
+        valid = folder_grid_geometry(x0, top, bottom, side, g, rendered, field);
+        if (rendered) rendered->begin_preview(fp, valid ? g[1] : 0);
+        if (valid) {
+            d(0, workspace_read<double>(saved, 160) + g[0]);
+            const unsigned width = kind == 0 ? 3 : 2;
+            workspace_write(at(width), 0, g[2]);
+            workspace_write(at(width+1), 0, g[3]);
+        }
+    } else if (kind == 0) {
         // +128: origin pointer, decompression, origin.x, saved column.
         const uintptr_t origin = workspace_read<uint32_t>(x0, field->origin) + (heap << 32);
         double g[4];
@@ -315,7 +363,9 @@ inline bool folder_geometry_body(uintptr_t fp, uint64_t heap,
         // +1cc: row conversion, changed stride, product, original origin.y.
         const uintptr_t origin = workspace_read<uintptr_t>(saved, 8);
         const double height = workspace_read<double>(at(4),0);
-        d(0, workspace_read<double>(origin, 7) + workspace_read<double>(at(2),0));
+        const double inset = contract->split_origin ? (rendered ? rendered->finish_preview(fp, 0) : 0)
+            : workspace_read<double>(at(2),0);
+        d(0, workspace_read<double>(origin, 7) + inset);
         d(1, height);
         d(2, static_cast<double>(static_cast<int64_t>(x0)) * height);
         valid = true;

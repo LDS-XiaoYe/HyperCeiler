@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #pragma once
 #include "home_feature_code.h"
+#include "home_scalar_feature_resolver.h"
 #include "home_grid_autofit.h"
 #include "home_drop_geometry.h"
 #include <optional>
@@ -136,6 +137,19 @@ inline bool grid_config_source(const Code& code,uint32_t current,uint32_t rx) {
             &&i+8<r.size()&&r[i+8]==0xd65f03c0u)++values;
     return roots.size()==1&&values==1&&passes_return_points(c,roots);
 }
+// Some AOT builds extract currentConfig.origin.x. Prove the same config
+// producer (including relocated calls) and that x0 still holds the grid at return.
+inline int32_t grid_origin_getter(const Code& code,uint32_t current,const home_dynamic::Body& c,uint32_t getter) {
+    using namespace home_dynamic;
+    Body g;
+    if(!code.body(getter,g)||!frame_size(g)||g.size()<7)return -1;
+    const size_t end=g.size()-6;
+    if(!runtime_contract::epilogue(g,end+3)||!ldw(g[end],0,1)
+        ||g[end+1]!=0x8b1c8021u||g[end+2]!=0xfc407020u
+        ||!scalar_config_read({getter,g},end-1,current,c)
+        ||!passes_return_points(g,std::array<size_t,1>{end-1}))return -1;
+    return read_grid_field_offsets(g).origin;
+}
 inline bool geometry_frame_safe(const Function& f,const home_dynamic::GeometryFrame& frame,uint32_t patch) {
     using namespace home_dynamic;
     for(auto slot:{frame.grid,frame.info,frame.closure,frame.x,frame.y,frame.width,frame.height,
@@ -170,7 +184,7 @@ inline std::optional<GridGeometryFeature> grid_geometry_feature(const Code& code
         if(hotseat_frame(b,frame,patch)&&geometry_frame_safe(f,frame,patch))hotseats.push_back({&f,frame,patch});
         int32_t receiver=0,column=0,row=0;
         if(receiver_slot(b,1,receiver)&&receiver_slot(b,2,column)&&receiver_slot(b,3,row)
-            &&read_grid_field_offsets(b).origin>0)drops.push_back(&f);
+            &&std::find(b.begin(),b.end(),0x1e610802u)!=b.end())drops.push_back(&f);
         for(size_t i=0;i+4<b.size();++i) {
             uint32_t current=0;
             if(!target(b[i],f.va+uint32_t(i*4),current)||!ldx(b[i+1],0,1)
@@ -188,16 +202,23 @@ inline std::optional<GridGeometryFeature> grid_geometry_feature(const Code& code
             auto indices=stride;if(!read_occupied_fields(item.fn->words,indices))continue;
             for(const auto& count:counts)for(const auto* drop:drops) {
                 auto fields=indices;fields.columns=count.fields.columns;fields.rows=count.fields.rows;
-                fields.origin=read_grid_field_offsets(drop->words).origin;
-                Body current_body;if(!fields.usable()||!code.body(count.current,current_body))continue;
+                Body current_body;if(!code.body(count.current,current_body))continue;
                 unsigned origins=0;
-                for(size_t i=0;i+3<drop->words.size();++i) {
+                uint32_t getter=0;
+                const auto& words=drop->words;
+                for(size_t i=0;i+4<words.size();++i) {
                     uint32_t to=0;
-                    if(target(drop->words[i],drop->va+uint32_t(i*4),to)&&to==count.current
-                        &&ldw(drop->words[i+1],0,1)&&imm9(drop->words[i+1])==fields.origin
-                        &&drop->words[i+2]==0x8b1c8021u&&drop->words[i+3]==0xfc407020u)++origins;
+                    if(!target(words[i],drop->va+uint32_t(i*4),to))continue;
+                    if(to==count.current&&ldw(words[i+1],0,1)&&words[i+2]==0x8b1c8021u&&words[i+3]==0xfc407020u) {
+                        fields.origin=read_grid_field_offsets(words).origin;
+                        ++origins;
+                    } else if(ldx(words[i+1],29,0)&&words[i+2]==0x9e620001u
+                        &&ldd(words[i+3],29,2)&&words[i+4]==0x1e620823u) {
+                        const auto origin=grid_origin_getter(code,count.current,current_body,to);
+                        if(origin>0){fields.origin=origin;getter=to;++origins;}
+                    }
                 }
-                if(origins!=1)continue;
+                if(origins!=1||!fields.usable())continue;
                 for(size_t i=0;i+6<drop->words.size();++i) {
                     uint32_t rx=0;const auto& b=drop->words;
                     if(!target(b[i],drop->va+uint32_t(i*4),rx)||b[i+1]!=0xaa0003e1u
@@ -205,7 +226,7 @@ inline std::optional<GridGeometryFeature> grid_geometry_feature(const Code& code
                         ||b[i+5]!=0x1e610802u)continue;
                     if(!grid_config_source(code,count.current,rx))continue;
                     DropGeometryContract landing;
-                    if(!drop_geometry_contract(b,drop->va,count.current,rx,fields,landing)
+                    if(!drop_geometry_contract(b,drop->va,count.current,rx,fields,landing,getter)
                         ||!global_landing_consumer(code,*drop,landing))continue;
                     GridGeometryFeature next;next.current=count.current;next.rx=rx;
                     next.cell=cell.fn->va;next.occupied=item.fn->va;next.drop=drop->va;next.counts=count.fn->va;
