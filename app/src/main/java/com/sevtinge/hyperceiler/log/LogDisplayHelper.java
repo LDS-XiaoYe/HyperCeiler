@@ -146,7 +146,7 @@ public final class LogDisplayHelper {
         String[] parsed = parseXposedDisplay(message, level);
         String primary = parsed[0];
         if (primary == null || primary.isEmpty()) {
-            primary = "HyperCeiler";
+            primary = "HyperMax Ceiler";
         }
         return primary;
     }

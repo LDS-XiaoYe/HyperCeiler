@@ -24,7 +24,7 @@
     <string name="new_cta_agree_desc">أثناء الاستخدام، من أجل تزويدك بالمزيد من الميزات، قد نتقدم بطلب للحصول على إذن الجذر منك. يمكنك الذهاب إلى إدارة الأذونات في أي وقت لتعديل حالة التفويض لجميع الأذونات، يرجى الذهاب إلى مدير الروت الخاص بك للحصول على أذونات الجذر.</string>
     <string name="new_cta_app_main_purpose">تعديل تطبيقات النظام</string>
     <string name="new_cta_app_all_purpose_welcome">اتفاقية المستخدم وسياسة الخصوصية</string>
-    <string name="new_cta_app_all_purpose_title">مرحبا بكم في HyperCeiler! يعتمد هذا التطبيق على اضافة LSposed لتشغيله. يمكنك استخدام هذا التطبيق لتعديل التطبيقات الأخرى المدعومة لتعزيز النظام. أثناء الاستخدام، من أجل تزويدك بمزيد من الوظائف، قد نتقدم بطلب أذونات الروت. يمكنك إدارتها في أي وقت عن طريق الذهاب إلى مدير الروت الخاص بك.\nبمواصلة استخدام HyperCeiler، فإنك توافق على اتفاقية المستخدم <annotation key="protocol"/> و <annotation key="privacy">سياسة الخصوصية</annotation>.</string>
+    <string name="new_cta_app_all_purpose_title">مرحبا بكم في HyperMax Ceiler! يعتمد هذا التطبيق على اضافة LSposed لتشغيله. يمكنك استخدام هذا التطبيق لتعديل التطبيقات الأخرى المدعومة لتعزيز النظام. أثناء الاستخدام، من أجل تزويدك بمزيد من الوظائف، قد نتقدم بطلب أذونات الروت. يمكنك إدارتها في أي وقت عن طريق الذهاب إلى مدير الروت الخاص بك.\nبمواصلة استخدام HyperMax Ceiler، فإنك توافق على اتفاقية المستخدم <annotation key="protocol"/> و <annotation key="privacy">سياسة الخصوصية</annotation>.</string>
     <string name="new_cta_app_all_purpose_agree">الموافقة والاستمرار</string>
     <string name="new_cta_app_all_purpose_reject">الرفض والخروج</string>
     <!--HyperCeiler Settings/About Page-->
@@ -36,9 +36,9 @@
     <string name="settings">الإعدادات</string>
     <string name="about">عن البرنامج</string>
     <string name="about_use">المراجع</string>
-    <string name="about_use_desc">يستخدم HyperCeiler بعض أو كل المشاريع التالية المفتوحة المصدر، شكراً لمطوري هذه المشاريع على دعمهم (لا يوجد ترتيب معين)</string>
+    <string name="about_use_desc">يستخدم HyperMax Ceiler بعض أو كل المشاريع التالية المفتوحة المصدر، شكراً لمطوري هذه المشاريع على دعمهم (لا يوجد ترتيب معين)</string>
     <string name="about_contributer">المساهمون</string>
-    <string name="about_contributer_desc">شكرا للمساهمين التالية أسماؤهم على مساعدتهم في تطوير HyperCeiler (بدون ترتيب معين)</string>
+    <string name="about_contributer_desc">شكرا للمساهمين التالية أسماؤهم على مساعدتهم في تطوير HyperMax Ceiler (بدون ترتيب معين)</string>
     <string name="about_donation">رعاية</string>
     <string name="about_donation_desc">يمكنك دعمنا عن طريق التبرع هنا</string>
     <string name="about_device_info_device">الجهاز</string>
@@ -51,11 +51,11 @@
     <string name="set_homepage_entrance_about">ملاحظة: تعديل هذا الإعداد يختفي فقط الرؤية على الصفحة الرئيسية، ولن يتم إيقاف الخصائص التي تم تفعيلها!\nإخفاء الميزة على الصفحة الرئيسية سيأخذ تأثيره فورًا، ويجب إعادة تشغيل التطبيق ليظهر مرة أخرى.</string>
     <string name="help_cant_see_apps_guide">لا تستطيع العثور على خصائص التطبيق؟</string>
     <string name="help_cant_see_apps_title">لا تستطيع العثور على خصائص التطبيق في الصفحة الرئيسية؟</string>
-    <string name="help_cant_see_apps_desc">للحفاظ على بساطة وسهولة الاستخدام للصفحة الرئيسية، قمنا بإخفاء الوصول إلى الأنواع التالية من خصائص التطبيق:\n\n • تلك المعطلة أو المخفية حاليًا\n • تلك غير الموجودة على جهازك\n • تلك غير المتوافقة مع الإصدار الحالي للنظام أو التطبيق\n • التي لم يتم اختيارها كمساحة مخصصة\n\nيرجى معالجة المشكلة بناءً على المعلومات أعلاه، ثم إعادة تشغيل HyperCeiler والمحاولة مرة أخرى. إذا كنت لا تستطيع العثور على خصائص التطبيق، فقد يكون هناك خطأ. يرجى تقديم ملاحظاتك في الوقت المناسب لنا.\n\nالخصائص المخفية حاليًا:</string>
+    <string name="help_cant_see_apps_desc">للحفاظ على بساطة وسهولة الاستخدام للصفحة الرئيسية، قمنا بإخفاء الوصول إلى الأنواع التالية من خصائص التطبيق:\n\n • تلك المعطلة أو المخفية حاليًا\n • تلك غير الموجودة على جهازك\n • تلك غير المتوافقة مع الإصدار الحالي للنظام أو التطبيق\n • التي لم يتم اختيارها كمساحة مخصصة\n\nيرجى معالجة المشكلة بناءً على المعلومات أعلاه، ثم إعادة تشغيل HyperMax Ceiler والمحاولة مرة أخرى. إذا كنت لا تستطيع العثور على خصائص التطبيق، فقد يكون هناك خطأ. يرجى تقديم ملاحظاتك في الوقت المناسب لنا.\n\nالخصائص المخفية حاليًا:</string>
     <string name="help_cant_see_apps_uninstall">التطبيقات غير المثبتة:\n</string>
     <string name="help_cant_see_apps_disable">التطبيقات المعطلة أو المخفية:\n</string>
     <string name="help_cant_see_apps_scope">غير مختارة كمساحة مخصصة:\n</string>
-    <string name="help_cant_see_apps_desc_no_hidden">للحفاظ على بساطة وسهولة الاستخدام للصفحة الرئيسية، قمنا بإخفاء الوصول إلى الأنواع التالية من خصائص التطبيق:\n\n • تلك المعطلة أو المخفية حاليًا\n • تلك غير الموجودة على جهازك\n • تلك غير المتوافقة مع الإصدار الحالي للنظام أو التطبيق\n • التي لم يتم اختيارها كمساحة مخصصة\n\nيرجى معالجة المشكلة بناءً على المعلومات أعلاه، ثم إعادة تشغيل HyperCeiler والمحاولة مرة أخرى. إذا كنت لا تستطيع العثور على خصائص التطبيق، فقد يكون هناك خطأ. يرجى تقديم ملاحظاتك في الوقت المناسب لنا.\n\nلا توجد خصائص مخفية حاليًا!</string>
+    <string name="help_cant_see_apps_desc_no_hidden">للحفاظ على بساطة وسهولة الاستخدام للصفحة الرئيسية، قمنا بإخفاء الوصول إلى الأنواع التالية من خصائص التطبيق:\n\n • تلك المعطلة أو المخفية حاليًا\n • تلك غير الموجودة على جهازك\n • تلك غير المتوافقة مع الإصدار الحالي للنظام أو التطبيق\n • التي لم يتم اختيارها كمساحة مخصصة\n\nيرجى معالجة المشكلة بناءً على المعلومات أعلاه، ثم إعادة تشغيل HyperMax Ceiler والمحاولة مرة أخرى. إذا كنت لا تستطيع العثور على خصائص التطبيق، فقد يكون هناك خطأ. يرجى تقديم ملاحظاتك في الوقت المناسب لنا.\n\nلا توجد خصائص مخفية حاليًا!</string>
     <string name="help_cant_see_apps_switch">إخفاء هذه المساعدة في الصفحة الرئيسية</string>
     <string name="help_cant_see_apps_switch_desc">يمكنك العثور على هذه الصفحة في \"حول\" &gt; \"مساعدة\". إعادة تشغيل التطبيق لتطبيق التغييرات.</string>
     <string name="help_support_version_title">دليل دعم إصدار التطبيق الحالي مع أنظمة التشغيل</string>
@@ -134,7 +134,7 @@
     <string name="about_github_desc">هذا المشروع مفتوح المصدر استناداً إلى ترخيص AGPL-3.0</string>
     <string name="about_offical">الموقع الرسمي</string>
     <string name="about_crwd">موقع Crowdin</string>
-    <string name="about_crwd_desc">ساعدنا في ترجمة HyperCeiler إلى لغتك</string>
+    <string name="about_crwd_desc">ساعدنا في ترجمة HyperMax Ceiler إلى لغتك</string>
     <string name="about_privacy">سياسة الخصوصية</string>
     <string name="about_protocol">إتفاقية المستخدم</string>
     <!--Pop-up window/miuix part-->
@@ -484,7 +484,7 @@
     <string name="community">مجتمع Xiaomi</string>
     <string name="community_device_modify">نموذج الزائف</string>
     <string name="community_fuck_detection">ممنوع الكشف</string>
-    <string name="community_fuck_detection_desc">يُحظر اكتشاف HyperCeiler وتحميله أثناء تقديم الملاحظات. يُرجى التأكد من أن المشكلة ليست ناجمة عنك، بل عن مشكلة حقيقية في النظام، قبل تقديم الملاحظات لتجنب المتاعب غير الضرورية.</string>
+    <string name="community_fuck_detection_desc">يُحظر اكتشاف HyperMax Ceiler وتحميله أثناء تقديم الملاحظات. يُرجى التأكد من أن المشكلة ليست ناجمة عنك، بل عن مشكلة حقيقية في النظام، قبل تقديم الملاحظات لتجنب المتاعب غير الضرورية.</string>
     <!--File Manager-->
     <string name="fileexplorer">مدير الملفات</string>
     <string name="file_explorer_can_selectable">يمكن تحديد مدير الملفات</string>

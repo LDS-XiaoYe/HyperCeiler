@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="imgs/icon.webp" width="160" height="160" style="display: block; margin: 0 auto;" alt="icon" />
+<img src="imgs/icon.webp" width="160" height="160" style="display: block; margin: 0 auto;" alt="HyperMax Ceiler" />
 
-# HyperCeiler
+# HyperMax Ceiler
 
 ### Make HyperOS Great Again!
 
@@ -12,28 +12,19 @@
 &nbsp;&nbsp;|&nbsp;&nbsp;[Português (Brasil)](/README_pt-BR.md)
 &nbsp;&nbsp;|&nbsp;&nbsp;[日本語](/README_ja-JP.md)
 
-<p align="center">
-  <a href="https://trendshift.io/repositories/6302?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-6302" target="_blank" rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/repositories/6302" alt="ReChronoRain%2FHyperCeiler | Trendshift" width="250" height="55"/>
-  </a>
-  <a href="https://trendshift.io/repositories/6302?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-6302" target="_blank" rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/trendshift/repositories/6302/daily?language=Java" alt="ReChronoRain%2FHyperCeiler | Trendshift" width="250" height="55"/>
-  </a>
-  <a href="https://trendshift.io/repositories/6302?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-6302" target="_blank" rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/trendshift/repositories/6302/weekly?language=Java" alt="ReChronoRain%2FHyperCeiler | Trendshift" width="250" height="55"/>
-  </a>
-</p>
-
 </div>
 
+本專案是 [HyperCeiler](https://github.com/ReChronoRain/HyperCeiler) 的獨立分支。
+
+沿用套件名稱 `com.sevtinge.hyperceiler`。覆蓋升級需要相容的簽章及不低於已安裝版本的版本代碼，請先備份設定。獨立桌面模組 HyperMax（`com.hypermax`）會單獨儲存設定。請避免同時啟用相同的桌面功能。
 
 ## 使用說明
 
-請在 [LSPosed](https://github.com/LSPosed/LSPosed/releases) 中啟用 HyperCeiler，然後在 HyperCeiler 應用內啟用對應的功能，重啟作用域（需要 Root 權限）。
+請在 [LSPosed](https://github.com/LSPosed/LSPosed/releases) 中啟用 HyperMax Ceiler，然後在 HyperMax Ceiler 應用內啟用對應的功能，重啟作用域（需要 Root 權限）。
 
 本模組<b>不支援</b>`修改較多的第三方 Xiaomi HyperOS ROM`、`修改較多的系統軟件`，以及`部分國際 Xiaomi HyperOS ROM`。
 
-HyperCeiler 目前基於 HyperOS 3.0 Android 16 的手機端裝置進行適配，可能存在覆蓋不完整的問題。
+HyperMax Ceiler 目前基於 HyperOS 3.0 Android 16 的手機端裝置進行適配，可能存在覆蓋不完整的問題。
 
 提交反饋前請注意是否已有相同反饋，避免給開發者造成困擾。花相同精力看相同反饋是一件很浪費時間的事情。
 
@@ -46,7 +37,7 @@ HyperCeiler 目前基於 HyperOS 3.0 Android 16 的手機端裝置進行適配�
 > HyperOS 2.0 Android 15 請自行在 [os2](https://github.com/ReChronoRain/HyperCeiler/tree/os2) 分支構建，或使用 [2.10.166](https://github.com/ReChronoRain/HyperCeiler/releases/tag/2.10.166)。
 
 
-## 支援我們
+## 支援上游開發
 
 您可以在 [此處](https://www.sevtinge.com/donation) 捐贈以支援我們的開發。
 
@@ -138,15 +129,15 @@ HyperCeiler 目前基於 HyperOS 3.0 Android 16 的手機端裝置進行適配�
 
 > 與 LSPosed 中推薦的作用域相同
 
-## 交流 & 反饋群組
+## 上游社群
 
-加入我們所創建的群組以反饋問題或是了解最新情況。
+本分支的問題請在[這裡](https://github.com/LDS-XiaoYe/HyperCeiler/issues)回報。群組、捐贈及翻譯平台均屬於上游專案。
 
 [![badge_trguild]][trguild_url]
 [![badge_tcguild]][tcguild_url]
 [![badge_telegram]][telegram_url]
 
-## 為 HyperCeiler 貢獻翻譯
+## 上游翻譯
 
 我們使用 Hosted Weblate
 進行專案翻譯同步，您可以在[這裡](https://hosted.weblate.org/engage/hyperceiler/)為 HyperCeiler
@@ -161,7 +152,7 @@ HyperCeiler 目前基於 HyperOS 3.0 Android 16 的手機端裝置進行適配�
 
 ## 感謝
 
-> HyperCeiler 使用了以下開源專案的部分或內容，感謝這些專案的開發者提供的大力支持（排名順序不分先後）。
+> HyperMax Ceiler 使用了以下開源專案的部分或內容，感謝這些專案的開發者提供的大力支持（排名順序不分先後）。
 
 - [「Accompanist」 by Android Open Source Project, Google Inc.](https://google.github.io/accompanist)
 - [「Android」 by Android Open Source Project, Google Inc.](https://source.android.google.cn/license)

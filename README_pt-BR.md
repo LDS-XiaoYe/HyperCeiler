@@ -1,35 +1,26 @@
 <div align="center">
 
-<img src="imgs/icon.webp" width="160" height="160" style="display: block; margin: 0 auto;" alt="icon" />
+<img src="imgs/icon.webp" width="160" height="160" style="display: block; margin: 0 auto;" alt="HyperMax Ceiler" />
 
-# HyperCeiler
+# HyperMax Ceiler
 
 ### Torne o HyperOS ótimo novamente!
 
 [简体中文](/README.md)&nbsp;&nbsp;|&nbsp;&nbsp;[繁體中文](/README_zh-HK.md)&nbsp;&nbsp;|&nbsp;&nbsp;[English](/README_en-US.md)&nbsp;&nbsp;|&nbsp;&nbsp;[Українська](/README_uk_UA.md)&nbsp;&nbsp;|&nbsp;&nbsp;Português (Brasil)&nbsp;&nbsp;|&nbsp;&nbsp;[日本語](/README_ja-JP.md)
 
-<p align="center">
-  <a href="https://trendshift.io/repositories/6302?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-6302" target="_blank" rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/repositories/6302" alt="ReChronoRain%2FHyperCeiler | Trendshift" width="250" height="55"/>
-  </a>
-  <a href="https://trendshift.io/repositories/6302?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-6302" target="_blank" rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/trendshift/repositories/6302/daily?language=Java" alt="ReChronoRain%2FHyperCeiler | Trendshift" width="250" height="55"/>
-  </a>
-  <a href="https://trendshift.io/repositories/6302?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-6302" target="_blank" rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/trendshift/repositories/6302/weekly?language=Java" alt="ReChronoRain%2FHyperCeiler | Trendshift" width="250" height="55"/>
-  </a>
-</p>
-
 </div>
 
+HyperMax Ceiler é um fork do [HyperCeiler](https://github.com/ReChronoRain/HyperCeiler).
+
+O pacote continua sendo `com.sevtinge.hyperceiler`. Faça um backup das configurações antes de atualizar. A atualização exige uma assinatura compatível e um código de versão igual ou superior. O módulo independente HyperMax (`com.hypermax`) salva as configurações separadamente. Evite ativar as mesmas funções do launcher nos dois módulos.
 
 ## Instruções de uso
 
-Ative o HyperCeiler no [LSPosed](https://github.com/LSPosed/LSPosed/releases), habilite os recursos desejados dentro do app HyperCeiler e reinicie o escopo correspondente (acesso root necessário).
+Ative o HyperMax Ceiler no [LSPosed](https://github.com/LSPosed/LSPosed/releases), habilite os recursos desejados dentro do app HyperMax Ceiler e reinicie o escopo correspondente (acesso root necessário).
 
 Este módulo <b>não oferece suporte</b> a `ROMs Xiaomi HyperOS de terceiros muito modificadas`, `aplicativos de sistema muito modificados` e `algumas ROMs globais do Xiaomi HyperOS`.
 
-Atualmente, o HyperCeiler é adaptado para smartphones com HyperOS 3.0 (Android 16), podendo haver cobertura incompleta de recursos.
+Atualmente, o HyperMax Ceiler é adaptado para smartphones com HyperOS 3.0 (Android 16), podendo haver cobertura incompleta de recursos.
 
 Antes de enviar feedback, verifique se já existe um relato semelhante para evitar retrabalho aos desenvolvedores.
 
@@ -42,7 +33,7 @@ Antes de enviar feedback, verifique se já existe um relato semelhante para evit
 > Para HyperOS 2.0 (Android 15), compile a partir da branch [os2](https://github.com/ReChronoRain/HyperCeiler/tree/os2) ou use a versão [2.10.166](https://github.com/ReChronoRain/HyperCeiler/releases/tag/2.10.166).
 
 
-## Apoie-nos
+## Apoie o projeto original
 
 Você pode fazer uma doação [aqui](https://www.sevtinge.com/donation) para apoiar o nosso desenvolvimento.
 
@@ -134,15 +125,15 @@ Você pode fazer uma doação [aqui](https://www.sevtinge.com/donation) para apo
 
 > Todos os escopos acima estão ativos no LSPosed
 
-## Chat e feedback
+## Comunidade do projeto original
 
-Junte-se ao nosso grupo para relatar problemas ou obter as atualizações mais recentes.
+[Relate problemas deste fork](https://github.com/LDS-XiaoYe/HyperCeiler/issues). Os grupos, a página de doações e a plataforma de tradução pertencem ao projeto original.
 
 [![badge_trguild]][trguild_url]
 [![badge_tcguild]][tcguild_url]
 [![badge_telegram]][telegram_url]
 
-## Contribuições de tradução
+## Traduções do projeto original
 
 Você pode fornecer traduções para o projeto [aqui](https://hosted.weblate.org/engage/hyperceiler/).
 
@@ -154,7 +145,7 @@ Você pode fornecer traduções para o projeto [aqui](https://hosted.weblate.org
 
 ## Obrigado!
 
-> O <b>HyperCeiler</b> usa alguns ou todos os projetos a seguir, graças ao apoio dos desenvolvedores desses projetos (em nenhuma ordem em particular).
+> O <b>HyperMax Ceiler</b> usa alguns ou todos os projetos a seguir, graças ao apoio dos desenvolvedores desses projetos (em nenhuma ordem em particular).
 
 - [「Accompanist」 por Android Open Source Project, Google Inc.](https://google.github.io/accompanist)
 - [「Android」 por Android Open Source Project, Google Inc.](https://source.android.google.cn/license)

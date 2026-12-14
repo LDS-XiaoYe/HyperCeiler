@@ -343,7 +343,7 @@ public class LogManager {
 
         try (BufferedWriter writer = new BufferedWriter(
             new OutputStreamWriter(new FileOutputStream(scopesFile, false), StandardCharsets.UTF_8))) {
-            writer.write("# HyperCeiler checked scope list");
+            writer.write("# HyperMax Ceiler checked scope list");
             writer.newLine();
             if (scopes == null) {
                 writer.write("# unavailable: LSPosed service not connected");

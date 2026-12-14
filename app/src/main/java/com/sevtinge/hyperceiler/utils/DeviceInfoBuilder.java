@@ -138,7 +138,7 @@ public class DeviceInfoBuilder {
             AndroidLog.w(TAG, "Failed to collect check info", e);
         }
 
-        StringBuilder debugInfo = new StringBuilder("Debug Info by HyperCeiler");
+        StringBuilder debugInfo = new StringBuilder("Debug Info by HyperMax Ceiler");
         debugInfo.append("\nGenerated: CST ").append(
             new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date()));
         debugInfo.append("\n");

@@ -35,16 +35,16 @@
     <string name="restart_app_desc">Вы точно хотите перезагрузить %1$s?</string>
     <string name="hyperceiler_restart_quick">Быстрый перезапуск приложений</string>
     <string name="hook_failed">Модуль не активирован. Пожалуйста, убедитесь, что вы активировали модуль в LSPosed и перезапустите приложение.</string>
-    <string name="kill_failed">Не удалось закончить процесс. Проверьте, предоставлены ли HyperCeiler разрешения Root/Su.</string>
-    <string name="start_failed">Не удалось начать работу. Проверьте, предоставлен ли HyperCeiler Root доступ.</string>
+    <string name="kill_failed">Не удалось закончить процесс. Проверьте, предоставлены ли HyperMax Ceiler разрешения Root/Su.</string>
+    <string name="start_failed">Не удалось начать работу. Проверьте, предоставлен ли HyperMax Ceiler Root доступ.</string>
     <string name="pid_failed">Целевое приложение не запущено и не требует перезапуска.</string>
-    <string name="reboot_failed">Перезагрузка не удалась. Проверьте, предоставлено ли HyperCeiler разрешение Root/Su.</string>
+    <string name="reboot_failed">Перезагрузка не удалась. Проверьте, предоставлено ли HyperMax Ceiler разрешение Root/Su.</string>
     <string name="experimental_features">Экспериментальные функции</string>
     <!--HyperCeiler Tips-->
     <string name="warn">Предупреждение</string>
     <string name="module_title_1">Основное сообщение</string>
     <string name="module_title_2">Объединение сообщения</string>
-    <string name="app_error_desc">Произошла критическая ошибка HyperCeiler! Пожалуйста, предоставьте нам следующую информацию об ошибке для обратной связи:\n\n Зажмите текст, чтобы его скопировать.</string>
+    <string name="app_error_desc">Произошла критическая ошибка HyperMax Ceiler! Пожалуйста, предоставьте нам следующую информацию об ошибке для обратной связи:\n\n Зажмите текст, чтобы его скопировать.</string>
     <string name="safe_mode_history">Посмотреть записи</string>
     <string name="safe_mode_cancel">Отключить безопасный режим</string>
     <string name="safe_mode_ok">Отмена</string>
@@ -63,12 +63,12 @@
     <string name="error_version_name">Название версии</string>
     <string name="error_git_hash">Git хеш</string>
     <string name="error_build_time">Время сборки</string>
-    <string name="tip_default">Совет: Здесь находится совет по умолчанию. Если вы видите это, значит, что в HyperCeiler возникла проблема. Пожалуйста, сообщите об этом разработчику.</string>
+    <string name="tip_default">Совет: Здесь находится совет по умолчанию. Если вы видите это, значит, что в HyperMax Ceiler возникла проблема. Пожалуйста, сообщите об этом разработчику.</string>
     <string name="headtip_tip_auto_safe_mode">Безопасный режим может отцепить некоторые приложения во время нескольких сбоев для обеспечения безопасности. Для запуска этой функции требуется включённый перехват для приложения Системный фреймворк. Для включения безопасного режима настоятельно рекомендуем проверить галочку в Xposed фреймворк.</string>
-    <string name="happy_birthday_hyperceiler">Сегодня день рождения HyperCeiler!\nСпасибо за вашу поддержку в течение прошлого года, давайте продолжим работать вместе в этом году!</string>
+    <string name="happy_birthday_hyperceiler">Сегодня день рождения HyperMax Ceiler!\nСпасибо за вашу поддержку в течение прошлого года, давайте продолжим работать вместе в этом году!</string>
     <string name="headtip_tip_fuck_coolapk">14 июля 2022 года Sevtinge выступил с важной речью.</string>
-    <string name="headtip_notice_dead_logger_errcode">Текущая служба журнала устройства ненормальна, и функции HyperCeiler будут ограничены. Пожалуйста, восстановите службу журнала, чтобы она могла работать нормально.\nКод ошибки: %1$s</string>
-    <string name="headtip_notice_dead_logger">Текущая служба журнала устройства ненормальна, и функции HyperCeiler будут ограничены. Пожалуйста, восстановите службу журнала, чтобы она могла работать нормально.</string>
+    <string name="headtip_notice_dead_logger_errcode">Текущая служба журнала устройства ненормальна, и функции HyperMax Ceiler будут ограничены. Пожалуйста, восстановите службу журнала, чтобы она могла работать нормально.\nКод ошибки: %1$s</string>
+    <string name="headtip_notice_dead_logger">Текущая служба журнала устройства ненормальна, и функции HyperMax Ceiler будут ограничены. Пожалуйста, восстановите службу журнала, чтобы она могла работать нормально.</string>
     <string name="unsupported_system_func">Эта функция не поддерживается в текущей версии системы</string>
     <string name="supported_system_func">Эта функция официально поддерживается в текущей версии системы</string>
     <string name="feature_doing_func">Текущая функция находится в разработке, следите за обновлениями.</string>

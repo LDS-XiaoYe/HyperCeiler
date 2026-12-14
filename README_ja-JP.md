@@ -1,36 +1,26 @@
 <div align="center">
 
-<img src="imgs/icon.webp" width="160" height="160" style="display: block; margin: 0 auto;" alt="icon" />
+<img src="imgs/icon.webp" width="160" height="160" style="display: block; margin: 0 auto;" alt="HyperMax Ceiler" />
 
-# HyperCeiler
+# HyperMax Ceiler
 
 ### Make HyperOS Great Again!
 
 [简体中文](/README.md)&nbsp;&nbsp;|&nbsp;&nbsp;[繁體中文](/README_zh-HK.md)&nbsp;&nbsp;|&nbsp;&nbsp;[English](/README_en-US.md)&nbsp;&nbsp;|&nbsp;&nbsp;[Українська](/README_uk_UA.md)&nbsp;&nbsp;|&nbsp;&nbsp;[Português (Brasil)](/README_pt-BR.md)&nbsp;&nbsp;|&nbsp;&nbsp;日本語
 
-
-<p align="center">
-  <a href="https://trendshift.io/repositories/6302?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-6302" target="_blank" rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/repositories/6302" alt="ReChronoRain%2FHyperCeiler | Trendshift" width="250" height="55"/>
-  </a>
-  <a href="https://trendshift.io/repositories/6302?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-6302" target="_blank" rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/trendshift/repositories/6302/daily?language=Java" alt="ReChronoRain%2FHyperCeiler | Trendshift" width="250" height="55"/>
-  </a>
-  <a href="https://trendshift.io/repositories/6302?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-6302" target="_blank" rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/trendshift/repositories/6302/weekly?language=Java" alt="ReChronoRain%2FHyperCeiler | Trendshift" width="250" height="55"/>
-  </a>
-</p>
-
 </div>
 
+HyperMax Ceiler は [HyperCeiler](https://github.com/ReChronoRain/HyperCeiler) のフォークです。
+
+パッケージ名は `com.sevtinge.hyperceiler` のままです。更新前に設定をバックアップしてください。上書きには互換性のある署名と、現在のバージョンコード以上の値が必要です。単体版の HyperMax（`com.hypermax`）は設定を別に保存します。両方で同じランチャー機能を有効にしないでください。
 
 ## 使い方
 
-[LSPosed](https://github.com/LSPosed/LSPosed/releases) で HyperCeiler を有効にした後、HyperCeiler アプリ内で必要な機能を有効にし、対象のスコープを再起動してください（root 権限が必要です）。
+[LSPosed](https://github.com/LSPosed/LSPosed/releases) で HyperMax Ceiler を有効にした後、HyperMax Ceiler アプリ内で必要な機能を有効にし、対象のスコープを再起動してください（root 権限が必要です）。
 
 このモジュールは、`大幅に改変されたサードパーティ製 Xiaomi HyperOS ROM`、`大幅に改変されたシステムアプリ`、および`一部のグローバル版 Xiaomi HyperOS ROM`には<b>対応していません</b>。
 
-HyperCeiler は現在、HyperOS 3.0（Android 16）搭載スマートフォン向けに最適化されており、機能の対応が不完全な場合があります。
+HyperMax Ceiler は現在、HyperOS 3.0（Android 16）搭載スマートフォン向けに最適化されており、機能の対応が不完全な場合があります。
 
 フィードバックを送信する前に、同じ報告がすでにないか確認し、開発者の負担にならないようご協力ください。
 
@@ -43,7 +33,7 @@ HyperCeiler は現在、HyperOS 3.0（Android 16）搭載スマートフォン�
 > HyperOS 2.0（Android 15）では [os2](https://github.com/ReChronoRain/HyperCeiler/tree/os2) ブランチからご自身でビルドするか、[2.10.166](https://github.com/ReChronoRain/HyperCeiler/releases/tag/2.10.166) をご使用ください。
 
 
-## 開発を支援する
+## 上流プロジェクトへの支援
 
 開発を支援いただける場合は、[こちら](https://www.sevtinge.com/donation)からご寄付いただけます。
 
@@ -135,15 +125,15 @@ HyperCeiler は現在、HyperOS 3.0（Android 16）搭載スマートフォン�
 
 > 上記のスコープはすべて LSPosed で有効になっています
 
-## チャットとフィードバックのグループ
+## 上流コミュニティ
 
-問題を報告したり、最新の情報を入手したりするには、グループに参加してください。
+このフォークの不具合は[こちら](https://github.com/LDS-XiaoYe/HyperCeiler/issues)で報告してください。グループ、寄付先、翻訳サイトは上流プロジェクトのものです。
 
 [![badge_trguild]][trguild_url]
 [![badge_tcguild]][tcguild_url]
 [![badge_telegram]][telegram_url]
 
-## 翻訳への貢献
+## 上流プロジェクトの翻訳
 
 プロジェクトの翻訳の同期には Hosted Weblate を使っています。HyperCeiler プロジェクトの翻訳には、[こちら](https://hosted.weblate.org/engage/hyperceiler/)から貢献できます
 
@@ -155,7 +145,7 @@ HyperCeiler は現在、HyperOS 3.0（Android 16）搭載スマートフォン�
 
 ## 謝辞
 
-> <b>HyperCeiler</b> は、以下のプロジェクトの一部またはすべてを使用しています。これらのプロジェクトの開発者の皆さまのご支援に感謝します（順不同）。
+> <b>HyperMax Ceiler</b> は、以下のプロジェクトの一部またはすべてを使用しています。これらのプロジェクトの開発者の皆さまのご支援に感謝します（順不同）。
 
 - [「Accompanist」 by Android Open Source Project, Google Inc.](https://google.github.io/accompanist)
 - [「Android」 by Android Open Source Project, Google Inc.](https://source.android.google.cn/license)

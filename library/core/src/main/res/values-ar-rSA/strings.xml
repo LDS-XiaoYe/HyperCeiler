@@ -35,10 +35,10 @@
     <string name="restart_app_desc">هل أنت متأكد من أنك تريد إعادة التشغيل الآن %1$s؟</string>
     <string name="hyperceiler_restart_quick">إعادة التشغيل السريع للتطبيقات</string>
     <string name="hook_failed">لم يتم تفعيل الوحدة بعد. يُرجى التحقق من تفعيل LSPosed. في هذه الحالة، يُرجى إعادة تشغيل الوحدة أو إعادة تحسينها.</string>
-    <string name="kill_failed">فشل في إنهاء العملية. يرجى التحقق مما إذا تم منح HyperCeiler صلاحيات الجذر/المستخدم الخارق.</string>
-    <string name="start_failed">فشل في بدء النشاط. يرجى التحقق مما إذا تم منح HyperCeiler صلاحيات الجذر/المستخدم الخارق.</string>
+    <string name="kill_failed">فشل في إنهاء العملية. يرجى التحقق مما إذا تم منح HyperMax Ceiler صلاحيات الجذر/المستخدم الخارق.</string>
+    <string name="start_failed">فشل في بدء النشاط. يرجى التحقق مما إذا تم منح HyperMax Ceiler صلاحيات الجذر/المستخدم الخارق.</string>
     <string name="pid_failed">التطبيق المستهدف ليس قيد التشغيل ولا يحتاج إلى إعادة تشغيله.</string>
-    <string name="reboot_failed">فشل إعادة التشغيل. يرجى التحقق مما إذا تم منح HyperCeiler صلاحيات الجذر/المستخدم الخارق.</string>
+    <string name="reboot_failed">فشل إعادة التشغيل. يرجى التحقق مما إذا تم منح HyperMax Ceiler صلاحيات الجذر/المستخدم الخارق.</string>
     <string name="experimental_features">الميزات التجريبية</string>
     <!--HyperCeiler Tips-->
     <string name="warn">تنبيه</string>
@@ -63,12 +63,12 @@
     <string name="error_version_name">اسم الإصدار</string>
     <string name="error_git_hash">Git hash</string>
     <string name="error_build_time">وقت البناء</string>
-    <string name="tip_default">نصيحة: هذه هي النصيحة الافتراضية. إذا كنت ترى هذه الرسالة، فهذا يعني أن هناك مشكلة في HyperCeiler. يرجى إبلاغ المطوّر بها في الوقت المناسب وبطريقة فعّالة.</string>
+    <string name="tip_default">نصيحة: هذه هي النصيحة الافتراضية. إذا كنت ترى هذه الرسالة، فهذا يعني أن هناك مشكلة في HyperMax Ceiler. يرجى إبلاغ المطوّر بها في الوقت المناسب وبطريقة فعّالة.</string>
     <string name="headtip_tip_auto_safe_mode">يمكن للوضع الآمن فصل بعض التطبيقات بسرعة عندما تتعطل عدة مرات لضمان الأمان. تتطلب هذه الميزة نطاق ربط إطار عمل النظام لتعمل. نوصي بشدة بالتحقق من نطاق إطار عمل النظام لتفعيل الوضع الآمن.</string>
-    <string name="happy_birthday_hyperceiler">اليوم هو عيد ميلاد HyperCeiler!\nشكرًا لدعمكم طوال العام الماضي، ولنستمر معًا في العمل هذا العام!</string>
+    <string name="happy_birthday_hyperceiler">اليوم هو عيد ميلاد HyperMax Ceiler!\nشكرًا لدعمكم طوال العام الماضي، ولنستمر معًا في العمل هذا العام!</string>
     <string name="headtip_tip_fuck_coolapk">اليوم في التاريخ: ألقى Sevtinge خطابًا مهمًا في 14 يوليو 2022.</string>
-    <string name="headtip_notice_dead_logger_errcode">خدمة سجل الجهاز الحالية غير طبيعية وستكون ميزات HyperCeiler محدودة. يرجى استعادة خدمة السجل لتعمل بشكل طبيعي.\nرمز الخطأ: %1$s</string>
-    <string name="headtip_notice_dead_logger">خدمة سجل الجهاز الحالية غير طبيعية، وستكون ميزات HyperCeiler محدودة. يُرجى استعادة خدمة السجل لتعمل بشكل طبيعي.</string>
+    <string name="headtip_notice_dead_logger_errcode">خدمة سجل الجهاز الحالية غير طبيعية وستكون ميزات HyperMax Ceiler محدودة. يرجى استعادة خدمة السجل لتعمل بشكل طبيعي.\nرمز الخطأ: %1$s</string>
+    <string name="headtip_notice_dead_logger">خدمة سجل الجهاز الحالية غير طبيعية، وستكون ميزات HyperMax Ceiler محدودة. يُرجى استعادة خدمة السجل لتعمل بشكل طبيعي.</string>
     <string name="unsupported_system_func">هذه الميزة غير مدعومة في إصدار النظام الحالي</string>
     <string name="supported_system_func">هذه الوظيفة مدعومة رسميا من خلال إصدار النظام الحالي</string>
     <string name="feature_doing_func">يتم إنتاج الوظيفة الحالية، يرجى التحلي بالصبر</string>

@@ -15,7 +15,7 @@ final class LspdLoadFailure {
 
     static String explain(String message) {
         return "MODULE_APK_LOAD_FAILED: " + message
-            + "\nLSPosed could not read the HyperCeiler APK during process startup. "
+            + "\nLSPosed could not read the HyperMax Ceiler APK during process startup. "
             + "The affected process may have skipped module hooks; Dock background requires "
             + "the system_server hook. Verify module scope and APK availability, then restart "
             + "the device and refresh logs. Restarting the launcher alone cannot reload system_server.";

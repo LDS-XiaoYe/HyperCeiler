@@ -35,16 +35,16 @@
     <string name="restart_app_desc">Você tem certeza que deseja reiniciar %1$s agora?</string>
     <string name="hyperceiler_restart_quick">Reiniciar apps rapidamente</string>
     <string name="hook_failed">O módulo ainda não está ativado. Por favor, verifique se o LSPosed está ativado. Nesse caso, por favor, reinicie ou re-otimize o módulo.</string>
-    <string name="kill_failed">Falha ao finalizar o processo. Por favor, verifique se o HyperCeiler recebeu permissões Root/Su.</string>
-    <string name="start_failed">Falha ao iniciar a atividade. Por favor, verifique se o HyperCeiler recebeu permissões Root/Su.</string>
+    <string name="kill_failed">Falha ao finalizar o processo. Por favor, verifique se o HyperMax Ceiler recebeu permissões Root/Su.</string>
+    <string name="start_failed">Falha ao iniciar a atividade. Por favor, verifique se o HyperMax Ceiler recebeu permissões Root/Su.</string>
     <string name="pid_failed">O app de destino não está em execução e não precisa ser reiniciado.</string>
-    <string name="reboot_failed">Falha ao reiniciar. Por favor, verifique se o HyperCeiler recebeu permissões Root/Su.</string>
+    <string name="reboot_failed">Falha ao reiniciar. Por favor, verifique se o HyperMax Ceiler recebeu permissões Root/Su.</string>
     <string name="experimental_features">Recursos experimentais</string>
     <!--HyperCeiler Tips-->
     <string name="warn">Atenção!</string>
     <string name="module_title_1">Mensagem básica</string>
     <string name="module_title_2">Mensagem de erro</string>
-    <string name="app_error_desc">O HyperCeiler foi encerrado de forma inesperada. Para que possamos corrigir isso, envie as informações abaixo:\n\nPressione e segure qualquer mensagem para copiar tudo.</string>
+    <string name="app_error_desc">O HyperMax Ceiler foi encerrado de forma inesperada. Para que possamos corrigir isso, envie as informações abaixo:\n\nPressione e segure qualquer mensagem para copiar tudo.</string>
     <string name="safe_mode_history">Ver registros de exceção</string>
     <string name="safe_mode_cancel">Desativar Modo seguro</string>
     <string name="safe_mode_ok">Cancelar</string>
@@ -63,12 +63,12 @@
     <string name="error_version_name">Nome da versão</string>
     <string name="error_git_hash">Git hash</string>
     <string name="error_build_time">Hora da compilação</string>
-    <string name="tip_default">Dica: Aqui está a dica padrão. Se você puder me ver, significa que há um problema com o HyperCeiler. Por favor, informe o desenvolvedor de maneira oportuna e eficaz.</string>
+    <string name="tip_default">Dica: Aqui está a dica padrão. Se você puder me ver, significa que há um problema com o HyperMax Ceiler. Por favor, informe o desenvolvedor de maneira oportuna e eficaz.</string>
     <string name="headtip_tip_auto_safe_mode">O Modo seguro pode desconectar alguns apps a tempo quando eles travam várias vezes para garantir a segurança. Esse recurso requer que o escopo Framework do Sistema seja executado. Recomendamos fortemente verificar o escopo Framework do Sistema para ativar o Modo seguro.</string>
-    <string name="happy_birthday_hyperceiler">Hoje é o aniversário do HyperCeiler!\nObrigado pelo seu apoio durante o ano passado e vamos continuar trabalhando juntos este ano!</string>
+    <string name="happy_birthday_hyperceiler">Hoje é o aniversário do HyperMax Ceiler!\nObrigado pelo seu apoio durante o ano passado e vamos continuar trabalhando juntos este ano!</string>
     <string name="headtip_tip_fuck_coolapk">Hoje na história: Sevtinge fez um discurso importante em 14 de julho de 2022.</string>
-    <string name="headtip_notice_dead_logger_errcode">O serviço de log do dispositivo atual está anormal e os recursos do HyperCeiler serão limitados. Por favor, restaure o serviço de log para que ele possa funcionar normalmente.\nCódigo de erro: %1$s</string>
-    <string name="headtip_notice_dead_logger">O serviço de log do dispositivo atual está anormal e os recursos do HyperCeiler serão limitados. Por favor, restaure o serviço de log para que ele possa funcionar normalmente.</string>
+    <string name="headtip_notice_dead_logger_errcode">O serviço de log do dispositivo atual está anormal e os recursos do HyperMax Ceiler serão limitados. Por favor, restaure o serviço de log para que ele possa funcionar normalmente.\nCódigo de erro: %1$s</string>
+    <string name="headtip_notice_dead_logger">O serviço de log do dispositivo atual está anormal e os recursos do HyperMax Ceiler serão limitados. Por favor, restaure o serviço de log para que ele possa funcionar normalmente.</string>
     <string name="unsupported_system_func">Este recurso não é suportado na versão atual do sistema</string>
     <string name="supported_system_func">Este recurso é oficialmente suportado na versão atual do sistema</string>
     <string name="feature_doing_func">O recurso atual está em desenvolvimento, fique ligado.</string>

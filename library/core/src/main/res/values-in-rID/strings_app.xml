@@ -31,18 +31,18 @@
     <string name="settings">Pengaturan</string>
     <string name="about">Tentang</string>
     <string name="about_use">Kutipan</string>
-    <string name="about_use_desc">HyperCeiler menggunakan beberapa atau semua proyek berikut, terima kasih kepada pengembang proyek ini atas dukungan mereka (tanpa urutan tertentu)</string>
+    <string name="about_use_desc">HyperMax Ceiler menggunakan beberapa atau semua proyek berikut, terima kasih kepada pengembang proyek ini atas dukungan mereka (tanpa urutan tertentu)</string>
     <string name="about_contributer">Kontributor</string>
-    <string name="about_contributer_desc">Terima kasih kepada kontributor berikut atas bantuannya dalam pengembangan HyperCeiler (tanpa urutan tertentu)</string>
+    <string name="about_contributer_desc">Terima kasih kepada kontributor berikut atas bantuannya dalam pengembangan HyperMax Ceiler (tanpa urutan tertentu)</string>
     <string name="about_donation_desc">Anda bisa mendukung kami dengan donasi di sini</string>
     <string name="hyperceiler_notice">Tarik bilah status ke bawah untuk menampilkan sakelar pintasan dan pemberitahuan sistem</string>
     <string name="set_homepage_entrance">Siapkan entri beranda</string>
     <string name="help_cant_see_apps_guide">Tidak dapat menemukan fungsi aplikasi?</string>
     <string name="help_cant_see_apps_title">Tidak dapat menemukan fungsi aplikasi di beranda?</string>
-    <string name="help_cant_see_apps_desc">Untuk menjaga kesederhanaan dan kegunaan beranda, kami memiliki akses tersembunyi ke jenis fungsi aplikasi berikut:\n\n - Aplikasi yang saat ini dinonaktifkan atau disembunyikan\n - Aplikasi yang tidak ditemukan di perangkat Anda\n - Aplikasi yang tidak kompatibel dengan aplikasi saat ini versi sistem atau aplikasi\n\nHarap pecahkan masalah berdasarkan informasi di atas, mulai ulang HyperCeiler, dan coba lagi. Jika Anda masih tidak dapat menemukan fungsionalitas aplikasi, mungkin ada bug. Harap berikan masukan yang tepat waktu dan efektif kepada kami.\n\nFungsi aplikasi yang saat ini tersembunyi:</string>
+    <string name="help_cant_see_apps_desc">Untuk menjaga kesederhanaan dan kegunaan beranda, kami memiliki akses tersembunyi ke jenis fungsi aplikasi berikut:\n\n - Aplikasi yang saat ini dinonaktifkan atau disembunyikan\n - Aplikasi yang tidak ditemukan di perangkat Anda\n - Aplikasi yang tidak kompatibel dengan aplikasi saat ini versi sistem atau aplikasi\n\nHarap pecahkan masalah berdasarkan informasi di atas, mulai ulang HyperMax Ceiler, dan coba lagi. Jika Anda masih tidak dapat menemukan fungsionalitas aplikasi, mungkin ada bug. Harap berikan masukan yang tepat waktu dan efektif kepada kami.\n\nFungsi aplikasi yang saat ini tersembunyi:</string>
     <string name="help_cant_see_apps_uninstall">Aplikasi yang diuninstall:\n</string>
     <string name="help_cant_see_apps_disable">Dinonaktifkan atau aplikasi tersembunyi:\n</string>
-    <string name="help_cant_see_apps_desc_no_hidden">Untuk menjaga kesederhanaan dan kegunaan beranda, kami memiliki akses tersembunyi ke jenis fungsi aplikasi berikut:\n\n - Aplikasi yang saat ini dinonaktifkan atau disembunyikan\n - Aplikasi yang tidak ditemukan di perangkat Anda\n - Aplikasi yang tidak kompatibel dengan aplikasi saat ini versi sistem atau aplikasi\n\nHarap pecahkan masalah berdasarkan informasi di atas, mulai ulang HyperCeiler, dan coba lagi. Jika Anda masih tidak dapat menemukan fungsionalitas aplikasi, mungkin ada bug. Harap berikan masukan yang tepat waktu dan efektif kepada kami.\n\nSaat ini tidak ada pintu masuk tersembunyi!</string>
+    <string name="help_cant_see_apps_desc_no_hidden">Untuk menjaga kesederhanaan dan kegunaan beranda, kami memiliki akses tersembunyi ke jenis fungsi aplikasi berikut:\n\n - Aplikasi yang saat ini dinonaktifkan atau disembunyikan\n - Aplikasi yang tidak ditemukan di perangkat Anda\n - Aplikasi yang tidak kompatibel dengan aplikasi saat ini versi sistem atau aplikasi\n\nHarap pecahkan masalah berdasarkan informasi di atas, mulai ulang HyperMax Ceiler, dan coba lagi. Jika Anda masih tidak dapat menemukan fungsionalitas aplikasi, mungkin ada bug. Harap berikan masukan yang tepat waktu dan efektif kepada kami.\n\nSaat ini tidak ada pintu masuk tersembunyi!</string>
     <string name="help_cant_see_apps_switch">Sembunyikan bantuan ini di beranda</string>
     <string name="location_add">Menambahkan</string>
     <string name="location_delete">Menghapus</string>
@@ -109,7 +109,7 @@
     <string name="about_github">Kode sumber</string>
     <string name="about_github_desc">Proyek ini adalah sumber terbuka berdasarkan lisensi AGPL-3.0</string>
     <string name="about_offical">Website resmi</string>
-    <string name="about_crwd_desc">Bantu kami menerjemahkan HyperCeiler ke dalam bahasa Anda</string>
+    <string name="about_crwd_desc">Bantu kami menerjemahkan HyperMax Ceiler ke dalam bahasa Anda</string>
     <string name="about_privacy">Kebijakan Privasi</string>
     <string name="about_protocol">Perjanjian Pengguna</string>
     <!--Pop-up window/miuix part-->

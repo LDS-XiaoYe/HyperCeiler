@@ -106,14 +106,14 @@ jobs:
         if: env.APK_FILE_RELEASE
         uses: actions/upload-artifact@v7
         with:
-          name: HyperCeiler Release
+          name: HyperMax Ceiler Release
           path: ${{ env.APK_FILE_RELEASE }}
 
       - name: Upload Beta APK
         if: env.APK_FILE_BETA
         uses: actions/upload-artifact@v7
         with:
-          name: HyperCeiler Beta
+          name: HyperMax Ceiler Beta
           path: ${{ env.APK_FILE_BETA }}
 
   post_release:

@@ -35,16 +35,16 @@
     <string name="restart_app_desc">Ви впевнені, що хочете перезапустити %1$s зараз?</string>
     <string name="hyperceiler_restart_quick">Швидкий перезапуск додатків</string>
     <string name="hook_failed">Модуль ще не активовано. Перевірте, чи увімкнено LSPosed. Якщо так, будь ласка, перезавантажте або повторно оптимізуйте модуль.</string>
-    <string name="kill_failed">Не вдалося завершити процес. Перевірте, чи надано HyperCeiler Root/Su дозволи.</string>
-    <string name="start_failed">Не вдалося запустити активність. Перевірте, чи надано HyperCeiler Root/Su дозволи.</string>
+    <string name="kill_failed">Не вдалося завершити процес. Перевірте, чи надано HyperMax Ceiler Root/Su дозволи.</string>
+    <string name="start_failed">Не вдалося запустити активність. Перевірте, чи надано HyperMax Ceiler Root/Su дозволи.</string>
     <string name="pid_failed">Цільовий додаток не запущено і не потребує перезапуску.</string>
-    <string name="reboot_failed">Перезавантаження не вдалося. Перевірте, чи надано HyperCeiler Root/Su дозволи.</string>
+    <string name="reboot_failed">Перезавантаження не вдалося. Перевірте, чи надано HyperMax Ceiler Root/Su дозволи.</string>
     <string name="experimental_features">Експериментальні можливості</string>
     <!--HyperCeiler Tips-->
     <string name="warn">Увага</string>
     <string name="module_title_1">Основна інформація</string>
     <string name="module_title_2">Інформація стека</string>
-    <string name="app_error_desc">HyperCeiler несподівано закрився. Щоб допомогти нам це виправити, надайте наведену нижче інформацію:\n\nНатисніть і утримуйте будь-яке повідомлення, щоб скопіювати все.</string>
+    <string name="app_error_desc">HyperMax Ceiler несподівано закрився. Щоб допомогти нам це виправити, надайте наведену нижче інформацію:\n\nНатисніть і утримуйте будь-яке повідомлення, щоб скопіювати все.</string>
     <string name="safe_mode_history">Переглянути записи винятків</string>
     <string name="safe_mode_cancel">Вимкнути безпечний режим</string>
     <string name="safe_mode_ok">Скасувати</string>
@@ -63,12 +63,12 @@
     <string name="error_version_name">Назва версії</string>
     <string name="error_git_hash">Git-хеш</string>
     <string name="error_build_time">Час збірки</string>
-    <string name="tip_default">Порада: Це стандартна порада. Якщо ви її бачите, це означає, що з HyperCeiler виникла проблема. Будь ласка, своєчасно та ефективно повідомте про це розробнику.</string>
+    <string name="tip_default">Порада: Це стандартна порада. Якщо ви її бачите, це означає, що з HyperMax Ceiler виникла проблема. Будь ласка, своєчасно та ефективно повідомте про це розробнику.</string>
     <string name="headtip_tip_auto_safe_mode">Безпечний режим може вчасно відключати хуки для деяких додатків, коли вони зазнають збою кілька разів, для забезпечення безпеки. Ця функція вимагає, щоб область видимості хука системного фреймворку була увімкнена. Ми наполегливо рекомендуємо перевірити область видимості системного фреймворку, щоб увімкнути безпечний режим.</string>
-    <string name="happy_birthday_hyperceiler">Сьогодні день народження HyperCeiler!\nДякуємо за вашу підтримку протягом минулого року, і давайте продовжувати працювати разом і цього року!</string>
+    <string name="happy_birthday_hyperceiler">Сьогодні день народження HyperMax Ceiler!\nДякуємо за вашу підтримку протягом минулого року, і давайте продовжувати працювати разом і цього року!</string>
     <string name="headtip_tip_fuck_coolapk">Сьогодні в історії: Sevtinge виголосив важливу промову 14 липня 2022 року.</string>
-    <string name="headtip_notice_dead_logger_errcode">Поточна служба логів пристрою працює ненормально, і функції HyperCeiler будуть обмежені. Будь ласка, відновіть службу логів, щоб вона могла працювати нормально.\nКод помилки: %1$s</string>
-    <string name="headtip_notice_dead_logger">Поточна служба логів пристрою працює ненормально, і функції HyperCeiler будуть обмежені. Будь ласка, відновіть службу логів, щоб вона могла працювати нормально.</string>
+    <string name="headtip_notice_dead_logger_errcode">Поточна служба логів пристрою працює ненормально, і функції HyperMax Ceiler будуть обмежені. Будь ласка, відновіть службу логів, щоб вона могла працювати нормально.\nКод помилки: %1$s</string>
+    <string name="headtip_notice_dead_logger">Поточна служба логів пристрою працює ненормально, і функції HyperMax Ceiler будуть обмежені. Будь ласка, відновіть службу логів, щоб вона могла працювати нормально.</string>
     <string name="unsupported_system_func">Ця функція не підтримується у поточній версії системи</string>
     <string name="supported_system_func">Ця функція офіційно підтримується у поточній версії системи</string>
     <string name="feature_doing_func">Ця функція наразі в розробці, слідкуйте за оновленнями.</string>

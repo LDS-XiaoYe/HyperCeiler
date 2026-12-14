@@ -107,7 +107,7 @@ public abstract class BaseEffectControlUI {
 
             // 创建 PreferenceCategory
             Object preferenceCategory = newInstance(mPreferenceCategoryClass, context, null);
-            callMethod(preferenceCategory, "setTitle", "HyperCeiler (AutoSEffSwitch)");
+            callMethod(preferenceCategory, "setTitle", "HyperMax Ceiler (AutoSEffSwitch)");
             callMethod(preferenceCategory, "setKey", "auto_effect_switch");
 
             // 创建信息 Preference

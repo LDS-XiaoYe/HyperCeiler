@@ -150,7 +150,7 @@ public final class DiagnosticRules {
     private static final Pattern SENSITIVE=Pattern.compile("(?i)(authorization|bearer|token|password|passwd|cookie|secret|account|账户|账号)([\\s:=]+)[^\\s,;]+|/data/(?:user|user_de)/\\d+/[^\\s]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}|(?:\\+?86[- ]?)?1[3-9]\\d{9}");
     public static String redact(String text){return SENSITIVE.matcher(AUTH.matcher(DiagnosticEvent.bound(text,2000)).replaceAll("[已脱敏]")).replaceAll("[已脱敏]");}
     public static String reportText(Report report){
-        StringBuilder s=new StringBuilder("HyperCeiler Hook Diagnostics v1\n已执行的功能计为成功，明确异常与过期记录单独统计。\n");
+        StringBuilder s=new StringBuilder("HyperMax Ceiler Hook Diagnostics v1\n已执行的功能计为成功，明确异常与过期记录单独统计。\n");
         var summary=DiagnosticSummary.from(report);
         var counts=summary.counts();
         s.append("成功，").append(counts.success()).append("，异常，").append(counts.abnormal()).append("，待检查，").append(counts.pending()).append("，信息不足，").append(counts.unknown()).append('\n');

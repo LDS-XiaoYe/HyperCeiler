@@ -11,15 +11,15 @@
     <string name="provision_agree_and_next">Agree</string>
     <string name="provision_agree_terms">I\'ve read and agree to the User Agreement and Privacy Policy.</string>
     <string name="provision_terms_of_use">Terms and conditions</string>
-    <string name="provision_terms_of_use_label_use_network_china">In order to provide you with better services, you must read and agree to our <annotation key="user_agreement">User Agreement</annotation> and <annotation key="privacy_policy">Privacy Policy</annotation> before you can continue using HyperCeiler. We shall protect your personal information in accordance with the relevant laws, regulations, and privacy policies.</string>
+    <string name="provision_terms_of_use_label_use_network_china">In order to provide you with better services, you must read and agree to our <annotation key="user_agreement">User Agreement</annotation> and <annotation key="privacy_policy">Privacy Policy</annotation> before you can continue using HyperMax Ceiler. We shall protect your personal information in accordance with the relevant laws, regulations, and privacy policies.</string>
     <string name="provision_terms_of_label_period"></string>
     <string name="provision_protect_persoanl_info_statement">We shall protect your personal information in accordance with the relevant laws, regulations, and privacy policies.</string>
     <string name="provision_service_agreement">I\'ve read and agreed to the terms and conditions.</string>
     <string name="provision_service_name_download">Downloads</string>
     <string name="provision_service_policy_download"><Data>Read and agree to the <a href="%1$s">Thunder Privacy Policy</a> and <a href="%2$s">Thunder Company Network Service Usage Agreement</a></Data></string>
     <string name="provision_congratulation_title">Setup complete</string>
-    <string name="provision_congratulation_label">Welcome to HyperCeiler</string>
-    <string name="provision_complete_text">Enter HyperCeiler</string>
+    <string name="provision_congratulation_label">Welcome to HyperMax Ceiler</string>
+    <string name="provision_complete_text">Enter HyperMax Ceiler</string>
 
     <string name="provision_set_permission_later">You can set these necessary permissions later</string>
     <string name="provision_permission_internet">Allow connect to Internet</string>

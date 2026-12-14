@@ -23,7 +23,7 @@
     <string name="new_permission_location_desc">enlem ve boylam gibi hizmetleri sağlamak için kullanılır</string>
     <string name="new_cta_agree_desc">Kullanım sırasında, size daha fazla özellik sunabilmek için sizden Root/Su izni talep edebiliriz. Tüm izinlerin yetki durumunu ayarlamak için istediğiniz zaman İzin Yönetimi\'ne gidebilirsiniz ve Root/Su izinlerini vermek için lütfen Root/Su yöneticinize gidin.</string>
     <string name="new_cta_app_main_purpose">sistem uygulamalarını değiştir</string>
-    <string name="new_cta_app_all_purpose_title">HyperCeiler\'a hoş geldiniz! Bu uygulama çalışmak için Xposed framework\'una dayanır. Bu uygulamayı, sistemi geliştirmek için desteklenen diğer uygulamaları ele geçirmek ve değiştirmek için kullanabilirsiniz. Kullanım sırasında, size daha fazla işlev sağlamak için sizden root izinleri talep edebiliriz. İstediğiniz zaman root yöneticinize giderek bunu yönetebilirsiniz.\nHyperCeiler\'ı kullanmaya devam ederek, <annotation key="protocol">Kullanıcı Sözleşmesi</annotation> ve <annotation key="privacy">Gizlilik Politikası</annotation>\'nı kabul etmiş olursunuz.</string>
+    <string name="new_cta_app_all_purpose_title">HyperMax Ceiler\'a hoş geldiniz! Bu uygulama çalışmak için Xposed framework\'una dayanır. Bu uygulamayı, sistemi geliştirmek için desteklenen diğer uygulamaları ele geçirmek ve değiştirmek için kullanabilirsiniz. Kullanım sırasında, size daha fazla işlev sağlamak için sizden root izinleri talep edebiliriz. İstediğiniz zaman root yöneticinize giderek bunu yönetebilirsiniz.\nHyperMax Ceiler\'ı kullanmaya devam ederek, <annotation key="protocol">Kullanıcı Sözleşmesi</annotation> ve <annotation key="privacy">Gizlilik Politikası</annotation>\'nı kabul etmiş olursunuz.</string>
     <string name="new_cta_app_all_purpose_agree">Devam etmek için &amp;\'ı kabul et</string>
     <string name="new_cta_app_all_purpose_reject">Çıkmak için &amp;\'ı reddedin</string>
     <!--HyperCeiler Settings/About Page-->
@@ -35,9 +35,9 @@
     <string name="settings">Ayarlar</string>
     <string name="about">Hakkında</string>
     <string name="about_use">Referanslar</string>
-    <string name="about_use_desc">HyperCeiler, destekleri için bu projelerin geliştiricilerine teşekkürler (belirli bir sıra olmadan) aşağıdaki açık kaynak projelerinin bir kısmını veya tamamını kullanır</string>
+    <string name="about_use_desc">HyperMax Ceiler, destekleri için bu projelerin geliştiricilerine teşekkürler (belirli bir sıra olmadan) aşağıdaki açık kaynak projelerinin bir kısmını veya tamamını kullanır</string>
     <string name="about_contributer">Katkıda Bulunan</string>
-    <string name="about_contributer_desc">HyperCeiler\'in geliştirilmesindeki yardımları için aşağıdaki katkıda bulunanlara teşekkürler (belirli bir sıra olmadan)</string>
+    <string name="about_contributer_desc">HyperMax Ceiler\'in geliştirilmesindeki yardımları için aşağıdaki katkıda bulunanlara teşekkürler (belirli bir sıra olmadan)</string>
     <string name="about_donation">Katkıda Bulunanlar</string>
     <string name="about_donation_desc">Buradan bağış yaparak bize destek olabilirsiniz</string>
     <string name="about_device_info_device">Aygıt</string>
@@ -50,11 +50,11 @@
     <string name="set_homepage_entrance_about">Not: Bu ayarın değiştirilmesi yalnızca özelliğin ana sayfadaki görünürlüğünü gizler ve açık olan özellikler kapatılmaz.\nÖzelliğin ana sayfada gizlenmesi hemen etkili olur ve yeniden görünmesi için uygulamanın yeniden başlatılması gerekir.</string>
     <string name="help_cant_see_apps_guide">Uygulama özelliklerini bulamıyor musunuz?</string>
     <string name="help_cant_see_apps_title">Ana ekranda uygulama özelliklerini bulamıyor musunuz?</string>
-    <string name="help_cant_see_apps_desc">Ana sayfanın sadeliğini ve işlevselliğini korumak için, aşağıdaki uygulama özelliklerine erişimi gizledik:\n\n - Şu anda devre dışı veya gizli olanlar\n - Cihazınızda bulunmayanlar\n - Sistemin veya uygulamanın geçerli sürümüyle uyumlu olmayanlar\n - Kapsamlı olarak seçilmemiş olanlar\n\nLütfen yukarıdaki bilgilere göre sorun giderin, HyperCeiler\'ı yeniden başlatın ve tekrar deneyin. Uygulama özelliklerini hala bulamıyorsanız, bu bir hata yada böcek olabilir. Lütfen bize zamanında ve etkili geri bildirim sağlayın.\n\nŞu anda gizli uygulama özellikleri:</string>
+    <string name="help_cant_see_apps_desc">Ana sayfanın sadeliğini ve işlevselliğini korumak için, aşağıdaki uygulama özelliklerine erişimi gizledik:\n\n - Şu anda devre dışı veya gizli olanlar\n - Cihazınızda bulunmayanlar\n - Sistemin veya uygulamanın geçerli sürümüyle uyumlu olmayanlar\n - Kapsamlı olarak seçilmemiş olanlar\n\nLütfen yukarıdaki bilgilere göre sorun giderin, HyperMax Ceiler\'ı yeniden başlatın ve tekrar deneyin. Uygulama özelliklerini hala bulamıyorsanız, bu bir hata yada böcek olabilir. Lütfen bize zamanında ve etkili geri bildirim sağlayın.\n\nŞu anda gizli uygulama özellikleri:</string>
     <string name="help_cant_see_apps_uninstall">Kaldırılmış uygulamalar:\n</string>
     <string name="help_cant_see_apps_disable">Devre dışı veya gizli uygulamalar:\n</string>
     <string name="help_cant_see_apps_scope">Kapsamlı olarak seçilmedi:\n</string>
-    <string name="help_cant_see_apps_desc_no_hidden">Ana sayfanın sadeliğini ve işlevselliğini korumak için, aşağıdaki uygulama özelliklerine erişimi gizledik:\n\n - Şu anda devre dışı veya gizli olanlar\n - Cihazınızda bulunmayanlar\n - Sistemin veya uygulamanın geçerli sürümüyle uyumlu olmayanlar\n - Kapsamlı olarak seçilmemiş olanlar\n\nLütfen yukarıdaki bilgilere göre sorun giderin, HyperCeiler\'ı yeniden başlatın ve tekrar deneyin. Uygulama özelliklerini hala bulamıyorsanız, bu bir hata yada böcek olabilir. Lütfen bize zamanında ve etkili geri bildirim sağlayın.\n\nŞu anda gizli özellik yok!</string>
+    <string name="help_cant_see_apps_desc_no_hidden">Ana sayfanın sadeliğini ve işlevselliğini korumak için, aşağıdaki uygulama özelliklerine erişimi gizledik:\n\n - Şu anda devre dışı veya gizli olanlar\n - Cihazınızda bulunmayanlar\n - Sistemin veya uygulamanın geçerli sürümüyle uyumlu olmayanlar\n - Kapsamlı olarak seçilmemiş olanlar\n\nLütfen yukarıdaki bilgilere göre sorun giderin, HyperMax Ceiler\'ı yeniden başlatın ve tekrar deneyin. Uygulama özelliklerini hala bulamıyorsanız, bu bir hata yada böcek olabilir. Lütfen bize zamanında ve etkili geri bildirim sağlayın.\n\nŞu anda gizli özellik yok!</string>
     <string name="help_cant_see_apps_switch">Ana sayfada bu yardımı gizle</string>
     <string name="help_cant_see_apps_switch_desc">Bu sayfayı Hakkında &gt; Yardım bölümünden bulabilirsiniz. Uygulamak için uygulamayı yeniden başlatın.</string>
     <string name="help_support_version_title">Geçerli uygulama sürümü destek sistemi versiyon listesi</string>
@@ -133,7 +133,7 @@
     <string name="about_github_desc">AGPL-3.0 lisansına dayalı olan bu proje açık kaynaklıdır</string>
     <string name="about_offical">Resmi site</string>
     <string name="about_crwd">Crowdin.</string>
-    <string name="about_crwd_desc">HyperCeiler uygulamasını dilinize çevirmemize yardım edin</string>
+    <string name="about_crwd_desc">HyperMax Ceiler uygulamasını dilinize çevirmemize yardım edin</string>
     <string name="about_privacy">Gizlilik Politikası</string>
     <string name="about_protocol">Kullanıcı Sözleşmesi</string>
     <!--Pop-up window/miuix part-->

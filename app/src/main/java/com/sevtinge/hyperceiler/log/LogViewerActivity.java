@@ -364,7 +364,7 @@ public class LogViewerActivity extends BaseActivity {
                         Intent shareIntent = new Intent(Intent.ACTION_SEND);
                         shareIntent.setType("application/zip");
                         shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
-                        shareIntent.putExtra(Intent.EXTRA_SUBJECT, "HyperCeiler Logs");
+                        shareIntent.putExtra(Intent.EXTRA_SUBJECT, "HyperMax Ceiler Logs");
                         shareIntent.putExtra(Intent.EXTRA_TEXT, getString(R.string.log_share_text));
                         shareIntent.setClipData(ClipData.newRawUri("hyperceiler_logs", contentUri));
                         shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);

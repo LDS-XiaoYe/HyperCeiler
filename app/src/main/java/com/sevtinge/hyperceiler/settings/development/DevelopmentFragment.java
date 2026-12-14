@@ -108,7 +108,7 @@ public class DevelopmentFragment extends SettingsPreferenceFragment implements P
         EditText input = view.findViewById(R.id.title);
 
         AlertDialog dialog = new AlertDialog.Builder(requireActivity())
-                .setTitle("# root@HyperCeiler > Input")
+                .setTitle("# root@HyperMax Ceiler > Input")
                 .setView(view)
                 .setCancelable(false)
                 .setPositiveButton(android.R.string.ok, null)
@@ -132,7 +132,7 @@ public class DevelopmentFragment extends SettingsPreferenceFragment implements P
     private void showOutDialog(String show) {
         new AlertDialog.Builder(requireActivity())
                 .setCancelable(false)
-                .setTitle("# root@HyperCeiler > Output")
+                .setTitle("# root@HyperMax Ceiler > Output")
                 .setMessage(show)
                 .setPositiveButton(android.R.string.ok, null)
                 .show();

@@ -30,14 +30,14 @@ final class LogSyncDiagnostics {
             rootUnavailable(dao);
         } catch (RuntimeException | LinkageError failure) {
             record(dao, "LogSync.Root", "E", "ROOT_CHECK_FAILED: " + failure.getClass().getSimpleName()
-                + ": " + failure.getMessage() + ". Grant Root to HyperCeiler and refresh again.");
+                + ": " + failure.getMessage() + ". Grant Root to HyperMax Ceiler and refresh again.");
         }
         return false;
     }
 
     static void rootUnavailable(LogDao dao) {
-        record(dao, "LogSync.Root", "E", "ROOT_UNAVAILABLE: HyperCeiler has no usable Root permission; "
-            + "Xposed/native log collection did not run. Grant Root to HyperCeiler and refresh again.");
+        record(dao, "LogSync.Root", "E", "ROOT_UNAVAILABLE: HyperMax Ceiler has no usable Root permission; "
+            + "Xposed/native log collection did not run. Grant Root to HyperMax Ceiler and refresh again.");
     }
 
     static void rootReady(LogDao dao) {

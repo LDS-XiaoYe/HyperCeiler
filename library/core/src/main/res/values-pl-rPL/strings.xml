@@ -35,10 +35,10 @@
     <string name="restart_app_desc">Czy na pewno chcesz teraz zrestartować %1$s?</string>
     <string name="hyperceiler_restart_quick">Szybki restart aplikacji</string>
     <string name="hook_failed">Moduł nie jest jeszcze aktywny. Proszę sprawdzić, czy LSPosed jest włączony. Jeśli tak, proszę zrestartować lub ponownie zoptymalizować moduł.</string>
-    <string name="kill_failed">Nie udało się zakończyć procesu. Sprawdź, czy HyperCeiler otrzymał uprawnienia Root/SU.</string>
-    <string name="start_failed">Nie udało się rozpocząć aktywności. Sprawdź, czy HyperCeiler otrzymał uprawnienia Root/SU.</string>
+    <string name="kill_failed">Nie udało się zakończyć procesu. Sprawdź, czy HyperMax Ceiler otrzymał uprawnienia Root/SU.</string>
+    <string name="start_failed">Nie udało się rozpocząć aktywności. Sprawdź, czy HyperMax Ceiler otrzymał uprawnienia Root/SU.</string>
     <string name="pid_failed">Aplikacja docelowa nie jest uruchomiona i nie trzeba jej restartować.</string>
-    <string name="reboot_failed">Restart się nie powiódł. Sprawdź, czy HyperCeiler otrzymał uprawnienia Root/SU.</string>
+    <string name="reboot_failed">Restart się nie powiódł. Sprawdź, czy HyperMax Ceiler otrzymał uprawnienia Root/SU.</string>
     <!--HyperCeiler Tips-->
     <string name="warn">Uwaga</string>
     <string name="safe_mode_history">Wyświetl zapisy wyjątków</string>
@@ -52,12 +52,12 @@
     <string name="safe_mode_recorder_line">Wiersz</string>
     <string name="safe_mode_recorder_msg">Komunikat wyjątku</string>
     <string name="safe_mode_recorder_st">Śledzenie błędów</string>
-    <string name="tip_default">Rada: Oto domyślna rada. Jeśli to widzisz, oznacza to, że wystąpił problem z HyperCeilerem. Prosimy o terminowe i skuteczne zgłoszenie tego deweloperowi.</string>
+    <string name="tip_default">Rada: Oto domyślna rada. Jeśli to widzisz, oznacza to, że wystąpił problem z HyperMax Ceilerem. Prosimy o terminowe i skuteczne zgłoszenie tego deweloperowi.</string>
     <string name="headtip_tip_auto_safe_mode">Automatyczny tryb awaryjny może tymczasowo odłączyć niektóre aplikacje, które wielokrotnie ulegają awarii, aby zapewnić bezpieczeństwo. Funkcja ta wymaga zakresu \"System Framework\" do działania, dlatego zdecydowanie zalecamy, aby sprawdzić zaznaczenie tego zakresu i aktywacje automatycznynego trybu awaryjnynego.</string>
-    <string name="happy_birthday_hyperceiler">Dzisiaj są urodziny HyperCeilera!\nDziękujemy za wsparcie w ciągu ostatniego roku i zacznijmy współpracować w tym roku!</string>
+    <string name="happy_birthday_hyperceiler">Dzisiaj są urodziny HyperMax Ceilera!\nDziękujemy za wsparcie w ciągu ostatniego roku i zacznijmy współpracować w tym roku!</string>
     <string name="headtip_tip_fuck_coolapk">Dzisiaj w historii: Sevtinge wygłosił ważne przemówienie 14 lipca 2022 r.</string>
-    <string name="headtip_notice_dead_logger_errcode">Obecna usługa dziennika urządzenia działa nieprawidłowo, co ograniczy funkcje HyperCeiler. Przywróć usługę dziennika, aby mogła działać poprawnie.\nKod błędu: %1$s</string>
-    <string name="headtip_notice_dead_logger">Obecna usługa dziennika urządzenia działa nieprawidłowo, co ograniczy funkcje HyperCeiler. Przywróć usługę dziennika, aby mogła działać poprawnie.</string>
+    <string name="headtip_notice_dead_logger_errcode">Obecna usługa dziennika urządzenia działa nieprawidłowo, co ograniczy funkcje HyperMax Ceiler. Przywróć usługę dziennika, aby mogła działać poprawnie.\nKod błędu: %1$s</string>
+    <string name="headtip_notice_dead_logger">Obecna usługa dziennika urządzenia działa nieprawidłowo, co ograniczy funkcje HyperMax Ceiler. Przywróć usługę dziennika, aby mogła działać poprawnie.</string>
     <!--System UI-->
     <string name="system_ui">Interfejs systemu</string>
     <!--System launcher-->
@@ -73,5 +73,5 @@
     <string name="enable_suggest">Włącz sugestie</string>
     <string name="experimental_features">Eksperymentalne funkcje</string>
     <string name="module_title_1">Podstawowe wiadomości</string>
-    <string name="app_error_desc">Aplikacja HyperCeiler została nieoczekiwanie zamknięta. Aby pomóc nam to naprawić, podaj poniższe informacje:\n\nNaciśnij i przytrzymaj dowolną wiadomość, aby skopiować całą jej treść.</string>
+    <string name="app_error_desc">Aplikacja HyperMax Ceiler została nieoczekiwanie zamknięta. Aby pomóc nam to naprawić, podaj poniższe informacje:\n\nNaciśnij i przytrzymaj dowolną wiadomość, aby skopiować całą jej treść.</string>
 </resources>

@@ -69,10 +69,10 @@ public final class DiagnosticPresentation {
         if(f.state()==DiagnosticRules.State.DISABLED||f.state()==DiagnosticRules.State.NOT_APPLICABLE)
             return "若需要使用，请检查对应设置是否开启，已开启仍无效果时导出报告反馈";
         return switch(f.code()){
-            case "ROOT_UNAVAILABLE"->"在 Root 管理器中允许 HyperCeiler 读取日志，再点重新诊断";
+            case "ROOT_UNAVAILABLE"->"在 Root 管理器中允许 HyperMax Ceiler 读取日志，再点重新诊断";
             case "LOGS_INCOMPLETE"->"先点重新诊断，仍提示不完整时导出报告反馈，这不表示桌面功能已经失效";
             case "HOME_RECORDS_MISSING"->"返回桌面操作要检查的功能，再点重新诊断，仍无记录时检查系统桌面作用域";
-            case "JAVA_ENTRY_UNVERIFIED","MODULE_LOAD_FAILED"->"确认框架已启用 HyperCeiler 并勾选系统桌面作用域，重新加载桌面后再诊断";
+            case "JAVA_ENTRY_UNVERIFIED","MODULE_LOAD_FAILED"->"确认框架已启用 HyperMax Ceiler 并勾选系统桌面作用域，重新加载桌面后再诊断";
             case "CLASS_NOT_FOUND","METHOD_NOT_FOUND","FIELD_NOT_FOUND","RESOLVE_FAILED","AMBIGUOUS_TARGET","VALIDATION_FAILED","ABI_UNSUPPORTED","DEXKIT_FAILED","CLASSLOADER_OR_TYPE_MISMATCH"->"导出诊断报告反馈给开发者，并说明桌面版本及具体操作";
             case "HOOK_LOST","FOREIGN_MODIFICATION"->"检查是否有其他模块同时修改这项功能，保留报告后逐个排查";
             case "HOT_RELOAD_FAILED"->"重新加载系统桌面后再诊断，仍异常时导出报告反馈";

@@ -35,10 +35,10 @@
     <string name="restart_app_desc">Apakah Anda yakin untuk memulai ulang sekarang %1$s?</string>
     <string name="hyperceiler_restart_quick">Mulai ulang aplikasi dengan cepat</string>
     <string name="hook_failed">Modul belum diaktifkan.\nSilakan periksa apakah manajer Xposed telah diaktifkan. Jika sudah, silakan mulai ulang atau optimalkan kembali modul.</string>
-    <string name="kill_failed">Gagal mengakhiri proses, periksa apakah HyperCeiler telah diberikan izin Root/Su?</string>
-    <string name="start_failed">Gagal memulai aktivitas, periksa apakah HyperCeiler telah diberikan izin Root/SU.</string>
+    <string name="kill_failed">Gagal mengakhiri proses, periksa apakah HyperMax Ceiler telah diberikan izin Root/Su?</string>
+    <string name="start_failed">Gagal memulai aktivitas, periksa apakah HyperMax Ceiler telah diberikan izin Root/SU.</string>
     <string name="pid_failed">Aplikasi target tidak berjalan dan tidak perlu di-restart.</string>
-    <string name="reboot_failed">Reboot gagal, periksa apakah HyperCeiler diberikan izin Root/Su?</string>
+    <string name="reboot_failed">Reboot gagal, periksa apakah HyperMax Ceiler diberikan izin Root/Su?</string>
     <!--HyperCeiler Tips-->
     <string name="safe_mode_history">Lihat catatan pengecualian</string>
     <string name="safe_mode_recorder_title">Catatan pengecualian</string>
@@ -46,8 +46,8 @@
     <string name="safe_mode_recorder_class">Kelas</string>
     <string name="safe_mode_recorder_method">metode</string>
     <string name="safe_mode_recorder_line">Garis</string>
-    <string name="tip_default">Tip: Ini tip default. Jika Anda dapat melihat saya, berarti ada masalah dengan HyperCeiler, harap laporkan kepada pengembang secara tepat waktu dan sopan.</string>
-    <string name="happy_birthday_hyperceiler">Hari ini adalah hari ulang tahun HyperCeiler!\nTerima kasih atas dukungan Anda selama setahun terakhir, dan mari terus bekerja sama tahun ini!</string>
+    <string name="tip_default">Tip: Ini tip default. Jika Anda dapat melihat saya, berarti ada masalah dengan HyperMax Ceiler, harap laporkan kepada pengembang secara tepat waktu dan sopan.</string>
+    <string name="happy_birthday_hyperceiler">Hari ini adalah hari ulang tahun HyperMax Ceiler!\nTerima kasih atas dukungan Anda selama setahun terakhir, dan mari terus bekerja sama tahun ini!</string>
     <!--System UI-->
     <string name="system_ui">UI Sistem</string>
     <!--System launcher-->
@@ -65,7 +65,7 @@
     <string name="warn">Perhatian</string>
     <string name="module_title_1">Pesan dasar</string>
     <string name="module_title_2">Tumpukan pesan</string>
-    <string name="app_error_desc">HyperCeiler tiba-tiba tertutup. Untuk membantu kami memperbaiki masalah ini, berikan informasi berikut:\n\nTekan dan tahan pesan apa pun untuk menyalin semuanya.</string>
+    <string name="app_error_desc">HyperMax Ceiler tiba-tiba tertutup. Untuk membantu kami memperbaiki masalah ini, berikan informasi berikut:\n\nTekan dan tahan pesan apa pun untuk menyalin semuanya.</string>
     <string name="safe_mode_cancel">Nonaktifkan mode aman</string>
     <string name="safe_mode_ok">Batal</string>
 </resources>

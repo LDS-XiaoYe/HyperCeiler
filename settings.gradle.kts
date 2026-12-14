@@ -68,7 +68,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "HyperCeiler"
+rootProject.name = "HyperMax-Ceiler"
 
 include(
     "app",

@@ -36,15 +36,15 @@
     <string name="restart_app_desc">確實要重新啟動%1$s吗？</string>
     <string name="hyperceiler_restart_quick">快速重啟應用程式</string>
     <string name="hook_failed">模塊還沒有啟用。請檢查是否啟用了LSPosed。如果是，請重新啟動或重新優化模塊。</string>
-    <string name="kill_failed">結束進程失敗。請檢查HyperCeiler是否已被授予Root/Su權限。</string>
-    <string name="start_failed">啟動進程失敗。請檢查HyperCeiler是否已被授予Root/Su權限。</string>
+    <string name="kill_failed">結束進程失敗。請檢查HyperMax Ceiler是否已被授予Root/Su權限。</string>
+    <string name="start_failed">啟動進程失敗。請檢查HyperMax Ceiler是否已被授予Root/Su權限。</string>
     <string name="pid_failed">目標應用程式沒有運行，不需要重新啟動。</string>
-    <string name="reboot_failed">重啟失敗。請檢查HyperCeiler是否被授予Root/Su權限。</string>
+    <string name="reboot_failed">重啟失敗。請檢查HyperMax Ceiler是否被授予Root/Su權限。</string>
     <!--HyperCeiler Tips-->
     <string name="warn">注意</string>
     <string name="module_title_1">基本訊息</string>
     <string name="module_title_2">對戰訊息</string>
-    <string name="app_error_desc">HyperCeiler意外關閉。為了幫助我們解決這個問題，請提供下面的訊息：\n\n長按並保留以上訊息來複製所有內容。</string>
+    <string name="app_error_desc">HyperMax Ceiler意外關閉。為了幫助我們解決這個問題，請提供下面的訊息：\n\n長按並保留以上訊息來複製所有內容。</string>
     <string name="safe_mode_history">查看異常記錄</string>
     <string name="safe_mode_cancel">關閉安全模式</string>
     <string name="safe_mode_ok">取消</string>
@@ -63,12 +63,12 @@
     <string name="error_version_name">版本名稱</string>
     <string name="error_git_hash">Git hash</string>
     <string name="error_build_time">構建時間</string>
-    <string name="tip_default">提示：這是默認提示。如果你能看我，就表明HyperCeiler有問題。請及時的向開發者反饋。</string>
+    <string name="tip_default">提示：這是默認提示。如果你能看我，就表明HyperMax Ceiler有問題。請及時的向開發者反饋。</string>
     <string name="headtip_tip_auto_safe_mode">主動安全模式可以在部分應用多次崩潰時及時取消 hook 以確保安全。 該功能需要 hook 作用域「系統框架」來運行，我們十分建議您勾選作用域「系統框架」以啟動和運行主動安全模式。</string>
-    <string name="happy_birthday_hyperceiler">今天是 HyperCeiler 的生日！\n感謝與您歲月相伴之恩，願來年再續前緣，共赴風雨，攜手並進！</string>
+    <string name="happy_birthday_hyperceiler">今天是 HyperMax Ceiler 的生日！\n感謝與您歲月相伴之恩，願來年再續前緣，共赴風雨，攜手並進！</string>
     <string name="headtip_tip_fuck_coolapk">歷史上的今天：2022 年 7 月 14 日，绀漓發表重要講話。</string>
-    <string name="headtip_notice_dead_logger_errcode">當前設備Log服務異常，HyperCeiler 功能將被限制。\n請恢復 Log 服務，使其可以正常運行。 n錯誤代碼： %1$s</string>
-    <string name="headtip_notice_dead_logger">當前設備 Log 服務異常，HyperCeiler 功能將被限制。 請恢復 Log 服務，使其可以正常運行。</string>
+    <string name="headtip_notice_dead_logger_errcode">當前設備Log服務異常，HyperMax Ceiler 功能將被限制。\n請恢復 Log 服務，使其可以正常運行。 n錯誤代碼： %1$s</string>
+    <string name="headtip_notice_dead_logger">當前設備 Log 服務異常，HyperMax Ceiler 功能將被限制。 請恢復 Log 服務，使其可以正常運行。</string>
     <string name="unsupported_system_func">當前系統版本不支持此功能</string>
     <string name="supported_system_func">當前系統版本正式支持此特性</string>
     <string name="unsupported_app_version_func">當前應用版本不支持此功能</string>
@@ -88,7 +88,7 @@
     <string name="ignore">忽略</string>
     <string name="disable_suggest">關閉建議</string>
     <string name="enable_suggest">開啟建議</string>
-    <string name="unsupported_func_tips">當前目標作用域來源可能並不是 Xiaomi 官方，出於安全考量，已停止載入此作用域的所有功能，請嘗試更改為 Xiaomi 官方發布的應用包，或前往「HyperCeiler 設定-開發者選項-除錯模式」指定掛載版本後重試。</string>
+    <string name="unsupported_func_tips">當前目標作用域來源可能並不是 Xiaomi 官方，出於安全考量，已停止載入此作用域的所有功能，請嘗試更改為 Xiaomi 官方發布的應用包，或前往「HyperMax Ceiler 設定-開發者選項-除錯模式」指定掛載版本後重試。</string>
     <string name="debug_mode_running">當前目標作用域正處於除錯模式，若無必要開啟請前往關閉。\n當前應用版本：%1$s\n選擇目標版本：%2$s\n是否成功掛鉤：%3$s</string>
     <string name="debug_mode_switch">調試版本</string>
     <string name="mishare_use_default_browser">使用預設瀏覽器開啟互傳網頁連結</string>

@@ -32,9 +32,9 @@
     <string name="settings">Configuraciones</string>
     <string name="about">Sobre nosotros</string>
     <string name="about_use">Referencias</string>
-    <string name="about_use_desc">HyperCeiler utiliza algunos o todos de los siguientes proyectos de código abierto. Agradecimos a sus desarrolladores por los apoyos (en ningún orden particular)</string>
+    <string name="about_use_desc">HyperMax Ceiler utiliza algunos o todos de los siguientes proyectos de código abierto. Agradecimos a sus desarrolladores por los apoyos (en ningún orden particular)</string>
     <string name="about_contributer">Colaborador</string>
-    <string name="about_contributer_desc">Gracias a los siguientes colaboradores por su ayuda en el desarrollo de HyperCeiler (en ningún orden particular)</string>
+    <string name="about_contributer_desc">Gracias a los siguientes colaboradores por su ayuda en el desarrollo de HyperMax Ceiler (en ningún orden particular)</string>
     <string name="about_donation">Donar</string>
     <string name="about_donation_desc">Usted puede ayudarnos donando aquí</string>
     <string name="about_device_info_device">Dispositivo</string>
@@ -123,7 +123,7 @@
     <string name="about_github_desc">Este proyecto se basa en los códigos abiertos bajo la licencia de AGPL-3.0</string>
     <string name="about_offical">Página Web Oficial</string>
     <string name="about_crwd">Traducir en Crowdin</string>
-    <string name="about_crwd_desc">Ayúdenos a traducir HyperCeiler a su idioma</string>
+    <string name="about_crwd_desc">Ayúdenos a traducir HyperMax Ceiler a su idioma</string>
     <string name="about_privacy">Políticas de privacidad</string>
     <string name="about_protocol">Acuerdo de usuario</string>
     <!--Pop-up window/miuix part-->

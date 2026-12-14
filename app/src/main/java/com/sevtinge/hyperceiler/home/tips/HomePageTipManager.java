@@ -33,7 +33,7 @@ public class HomePageTipManager {
         String lang = AppLanguageHelper.getLanguage(context);
         EXECUTOR.execute(() -> {
             List<String> tips = getTipsFromAssets(context, lang);
-            String selected = tips.isEmpty() ? "Enjoy using HyperCeiler!" : tips.get(RANDOM.nextInt(tips.size()));
+            String selected = tips.isEmpty() ? "Enjoy using HyperMax Ceiler!" : tips.get(RANDOM.nextInt(tips.size()));
             MAIN_HANDLER.post(() -> callback.onTipReady(selected));
         });
     }
