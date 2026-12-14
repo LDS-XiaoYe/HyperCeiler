@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #pragma once
 #include "home_feature_code.h"
+#include "home_scalar_feature_resolver.h"
 #include "home_runtime_layout_contracts.h"
 #include "home_folder_geometry.h"
 #include <optional>
@@ -16,6 +17,8 @@ struct DockPositionFeature {
 // frame slots, callees and configuration fields are discovered from this image.
 inline std::optional<DockPositionFeature> dock_position_feature(const Code& code,uint32_t config) {
     using namespace home_dynamic;
+    Body root;
+    if(!code.body(config,root)||root.size()<9)return {};
     std::optional<DockPositionFeature> result;
     for(const auto& f:code.functions()) {
         const auto& b=f.words;int32_t receiver=0,count=0,index=0;
@@ -38,7 +41,17 @@ inline std::optional<DockPositionFeature> dock_position_feature(const Code& code
             uint32_t to=0;
             if(target(b[i],f.va+uint32_t(i*4),to)) {
                 if(to==width)++shared_width;
+                // The X calculation may inline currentConfig with a different
+                // receiver register. Match the grid field, decompression and
+                // reactive getter, then require its unboxed double consumer.
+                const size_t end=root.size()-3;
+                uint32_t rx=0;
                 if(to==config)++shared_config;
+                else if(i>=2&&i+2<b.size()&&ldw(b[i-2],0,1)&&b[i-2]==root[end-3]
+                    &&b[i-1]==0x8b1c8021u&&b[i-1]==root[end-2]
+                    &&target(root[end-1],config+uint32_t((end-1)*4),rx)&&to==rx
+                    &&ldd(b[i+1],0,0)&&field(imm9(b[i+1]))&&std_(b[i+2],29,0)
+                    &&frame_slot(b,imm9(b[i+2])))++shared_config;
                 if(i+3<b.size()&&b[i+1]==0xaa0003e1u&&ldx(b[i+2],29,0)
                     &&imm9(b[i+2])==count&&b[i+3]==0xeb01001fu)capacity=to;
             }
@@ -51,8 +64,9 @@ inline std::optional<DockPositionFeature> dock_position_feature(const Code& code
             ||c.size()<5||c[0]!=0xa9bf79fdu||c[1]!=0xaa0f03fdu
             ||!runtime_contract::epilogue(c,c.size()-3))continue;
         unsigned config_reads=0,capacity_calls=0;
-        for(size_t i=0;i<w.size();++i) {uint32_t to=0;
-            if(target(w[i],width+uint32_t(i*4),to)&&to==config)++config_reads;}
+        const Function producer{width,w};
+        for(size_t i=0;i<w.size();++i)
+            if(scalar_config_read(producer,i,config,root))++config_reads;
         for(size_t i=0;i<b.size();++i) {uint32_t to=0;
             if(target(b[i],f.va+uint32_t(i*4),to)&&to==capacity)++capacity_calls;}
         // The original cap decodes a boolean and computes its unboxed count.

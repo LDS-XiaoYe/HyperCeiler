@@ -6166,7 +6166,7 @@ void *worker(void *) {
 #ifndef HYPERCEILER_HYOS_BACKEND
     // The synchronous libapp.so callback installs the scale hooks before
     // Flutter builds the first page. HYOS drains loader events on its worker.
-    needs_first_render |= scale_requested || config.knobs[2].enabled
+    needs_first_render |= scale_requested || config.dock_horizontal!=0 || config.knobs[2].enabled
         || config.knobs[3].enabled || config.knobs[4].enabled;
 #endif
     await_first_render(queried && needs_first_render);

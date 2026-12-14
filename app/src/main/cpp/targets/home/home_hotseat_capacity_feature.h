@@ -10,6 +10,24 @@ struct CapacityFeature {
     struct Site { uint32_t owner=0; CapacityResolved word{}; };
     std::array<Site,kCapacitySiteCount> sites{};
 };
+// The drag policy also handles special layouts. Its ordinary return arm
+// must call the same predicate and compute the same limit as icon spacing.
+inline bool drag_capacity_matches(const Code& code,uint32_t limit,uint32_t drag) {
+    using namespace home_dynamic;
+    if(limit==drag)return true;
+    Body normal,policy;
+    if(!code.body(limit,normal)||!code.body(drag,policy)||normal.size()<6
+        ||normal[0]!=0xa9bf79fdu||normal[1]!=0xaa0f03fdu||normal.back()!=0xd65f03c0u)return false;
+    uint32_t predicate=0;
+    if(!target(normal[2],limit+8,predicate))return false;
+    unsigned hits=0;
+    for(size_t i=0;i+normal.size()-2<=policy.size();++i) {
+        uint32_t to=0;
+        if(target(policy[i],drag+uint32_t(i*4),to)&&to==predicate
+            &&std::equal(normal.begin()+3,normal.end(),policy.begin()+i+1))++hits;
+    }
+    return hits==1;
+}
 // Join the live-count spacing division, list-load truncation, database reset
 // and drag capacity decisions through their shared max-count producer. Names,
 // symbol indexes, saved VAs and remembered field offsets are not identities.
@@ -47,7 +65,7 @@ inline std::optional<CapacityFeature> capacity_feature(const Code& code) {
         CapacityFeature candidate;candidate.sites[0]=first.site;bool complete=true;
         for(unsigned kind=1;kind<kCapacitySiteCount;++kind) {
             unsigned hits=0;
-            for(const auto& part:found[kind])if((kind==3||part.root==first.root)
+            for(const auto& part:found[kind])if((kind==3?drag_capacity_matches(code,first.root,part.root):part.root==first.root)
                 && (kind==2 || part.site.owner!=first.site.owner)) {
                 candidate.sites[kind]=part.site;++hits;
             }
