@@ -60,9 +60,7 @@ jobs:
           set -euo pipefail
           : "${GIT_ACTOR:?Configure the GitHub Packages username (GIT_ACTOR)}"
           : "${GIT_TOKEN:?Configure a GitHub Packages read token (GIT_TOKEN)}"
-          flags=(-PciUnsignedRelease=true -PciOfficialRepositories=true --console=plain
-                 -Pkotlin.compiler.execution.strategy=in-process
-                 "-Dorg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8")
+          flags=(-PciUnsignedRelease=true -PciOfficialRepositories=true --console=plain)
           # Signing waits for both matrix jobs, including the same release lint gate.
           if [[ "${{ matrix.task }}" == lint ]]; then
             ./gradlew :app:lintVitalRelease "${flags[@]}"
@@ -116,9 +114,13 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - name: Install Android signing tools
+      - name: Ensure Android signing tools are available
         shell: bash
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"'
+        run: |
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          if [[ ! -x "$tools/apksigner" || ! -x "$tools/aapt2" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"
+          fi
 
       - name: Download unsigned APK
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
