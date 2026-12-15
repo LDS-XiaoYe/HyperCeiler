@@ -37,12 +37,18 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@7ca78c16c887dc6c5f36fd6d0cb0f5c23d940e69 # v6
 
-      - name: Install Android SDK packages
+      - name: Prepare Android SDK and compiler cache
         shell: bash
-        run: >-
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          "platforms;android-37.0" "platforms;android-37.2" "build-tools;37.0.0"
-          "ndk;28.2.13676358" "cmake;3.22.1"
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.0" "platforms;android-37.2" "build-tools;37.0.0" \
+            "ndk;28.2.13676358" "cmake;3.22.1" &
+          sdk_pid=$!
+          if [[ "${{ matrix.task }}" == apk ]] && ! command -v ccache; then
+            sudo apt-get install -y --no-install-recommends ccache || echo "::warning::Building without ccache"
+          fi
+          wait "$sdk_pid"
 
       - name: Run release ${{ matrix.task }}
         shell: bash
@@ -53,13 +59,23 @@ jobs:
           set -euo pipefail
           : "${GIT_ACTOR:?Configure the GitHub Packages username (GIT_ACTOR)}"
           : "${GIT_TOKEN:?Configure a GitHub Packages read token (GIT_TOKEN)}"
-          flags=(-PciUnsignedRelease=true -PciOfficialRepositories=true --console=plain)
+          flags=(-PciUnsignedRelease=true -PciOfficialRepositories=true --console=plain
+                 -Pkotlin.compiler.execution.strategy=in-process
+                 "-Dorg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8")
           # Signing waits for both matrix jobs, including the same release lint gate.
           if [[ "${{ matrix.task }}" == lint ]]; then
             ./gradlew :app:lintVitalRelease "${flags[@]}"
             exit 0
           fi
+          if command -v ccache; then
+            # setup-gradle persists this directory alongside Gradle's task cache.
+            export CCACHE_DIR="$HOME/.gradle/caches/hypermax-ccache"
+            export CCACHE_COMPILERCHECK=content CCACHE_MAXSIZE=128M
+            export CMAKE_CXX_COMPILER_LAUNCHER=ccache
+            ccache --zero-stats
+          fi
           ./gradlew :app:assembleRelease -x :app:lintVitalRelease "${flags[@]}"
+          if [[ -n "${CCACHE_DIR:-}" ]]; then ccache --show-stats; fi
 
           mapfile -d '' -t apks < <(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print0)
           [[ ${#apks[@]} == 1 ]] || { echo 'Expected one release APK' >&2; exit 1; }
