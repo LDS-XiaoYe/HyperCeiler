@@ -41,14 +41,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-37.0" "platforms;android-37.2" "build-tools;37.0.0" \
-            "ndk;28.2.13676358" "cmake;3.22.1" &
+          sdk=("$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+               "platforms;android-37.0" "platforms;android-37.2" "build-tools;37.0.0"
+               "ndk;28.2.13676358" "cmake;3.22.1")
+          "${sdk[@]}" &
           sdk_pid=$!
           if [[ "${{ matrix.task }}" == apk ]] && ! command -v ccache; then
             sudo apt-get install -y --no-install-recommends ccache || echo "::warning::Building without ccache"
           fi
-          wait "$sdk_pid"
+          wait "$sdk_pid" || "${sdk[@]}"
 
       - name: Run release ${{ matrix.task }}
         shell: bash
