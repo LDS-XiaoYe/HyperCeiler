@@ -18,6 +18,8 @@
  */
 package com.sevtinge.hyperceiler.libhook.base;
 
+import com.sevtinge.hyperceiler.libhook.rules.home.HyperMaxOwner;
+
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.os.Build;
@@ -299,7 +301,7 @@ public class XposedInitEntry extends XposedModule {
         // (libapp.so / libapp_launcher.so / libhyper_os_flutter.so). Loading it
         // on HyperOS 3 and earlier starts permanent native workers that have no
         // target images in the legacy Java launcher.
-        return DeviceHelper.System.isMoreHyperOSVersion(4f);
+        return !HyperMaxOwner.inProcess() && DeviceHelper.System.isMoreHyperOSVersion(4f);
     }
 
     private void probeLauncherNativeEntry() {
@@ -344,6 +346,7 @@ public class XposedInitEntry extends XposedModule {
             throw new IllegalStateException("Target state is unavailable before hook initialization");
         }
         HookDiagnostics.event("module.target","目标进程初始化","INITIALIZING","TARGET_READY","TARGET_READY",target.getPackageName());
+        if (LAUNCHER_PACKAGE.equals(target.getPackageName()) && HyperMaxOwner.inProcess()) return;
         BaseLoad.beginHookInitialization();
         final boolean retryingPrefs = !prefsInited;
         try {

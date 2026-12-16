@@ -18,6 +18,7 @@ import android.os.SystemClock;
 import com.sevtinge.hyperceiler.R;
 import com.sevtinge.hyperceiler.common.log.AndroidLog;
 import com.sevtinge.hyperceiler.common.log.LoggerHealthChecker;
+import com.sevtinge.hyperceiler.libhook.rules.home.HyperMaxOwner;
 import com.sevtinge.hyperceiler.libhook.safecrash.CrashScope;
 import com.sevtinge.hyperceiler.utils.FrameworkStatusManager;
 
@@ -164,6 +165,11 @@ public class HomePageBannerManager {
     }
 
     private static void addStatusBanners(Context context, List<BannerBean> banners) {
+        if (com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.isHyperOSVersion(4f)
+            && HyperMaxOwner.frameworkActive()) {
+            banners.add(createNoticeBanner("hypermax_owner",
+                context.getString(com.sevtinge.hyperceiler.core.R.string.home_hypermax_banner), null));
+        }
         if (isLoggerAlive()) {
             banners.add(createNoticeBanner(
                 "dead_logger",

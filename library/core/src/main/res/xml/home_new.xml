@@ -45,6 +45,13 @@
         android:title="@string/home_os4_unadapted_tips"
         app:isPreferenceVisible="false" />
 
+    <Preference
+        android:key="home_hypermax_owner"
+        android:persistent="false"
+        android:title="@string/home_hypermax_owner"
+        android:summary="@string/home_hypermax_guide"
+        app:isPreferenceVisible="false" />
+
     <PreferenceCategory>
         <Preference
             android:key="prefs_key_home_diagnostics"

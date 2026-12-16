@@ -18,6 +18,8 @@
  */
 package com.sevtinge.hyperceiler.libhook.app.SystemUI;
 
+import com.sevtinge.hyperceiler.libhook.rules.home.HyperMaxOwner;
+
 import static com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.Miui.isPad;
 import static com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.isHyperOSVersion;
 
@@ -124,22 +126,24 @@ public class SystemUIB extends BaseLoad {
         if (com.sevtinge.hyperceiler.common.BuildConfig.STATUS_BAR_FOLLOW_AVAILABLE) {
             initHook(new com.sevtinge.hyperceiler.libhook.rules.systemui.barfollow.StatusBarFollowSystemUi(), PrefsBridge.getBoolean("system_ui_status_bar_follow_enable", false));
         }
+        boolean handleHome = !HyperMaxOwner.inProcess();
+        boolean handleOs4Home = handleHome && isHyperOSVersion(4f);
         initHook(new com.sevtinge.hyperceiler.libhook.rules.home.recent.HomeHideRecentCardsOS4(),
-            isHyperOSVersion(4f));
+            handleOs4Home);
         initHook(new com.sevtinge.hyperceiler.libhook.rules.home.gesture.HomeExtraGesturesOS4(),
-            isHyperOSVersion(4f));
+            handleOs4Home);
         initHook(new com.sevtinge.hyperceiler.libhook.rules.home.gesture.HomeQuickSwitchSystemUIOS4(),
-            isHyperOSVersion(4f));
+            handleOs4Home);
         initHook(new com.sevtinge.hyperceiler.libhook.rules.home.dock.DockGlassRendererSystemUI(),
-            isHyperOSVersion(4f));
+            handleOs4Home);
         MiuiStub.createHook();
         initHook(new com.sevtinge.hyperceiler.libhook.rules.systemui.navigation.BackGestureWidthOS4(),
-            isHyperOSVersion(4f));
+            handleOs4Home);
         // PluginHelper
         initHook(NewPluginHelperKt.INSTANCE);
         // Actions
-        initHook(new StatusBarActionBootstrap(), PrefsBridge.getBoolean("home_gesture_enable")
-            || com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.isMoreHyperOSVersion(4f));
+        initHook(new StatusBarActionBootstrap(), handleHome && (PrefsBridge.getBoolean("home_gesture_enable")
+            || com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.isMoreHyperOSVersion(4f)));
 
         // 锁屏
         initHook(HideLockScreenHint.INSTANCE, PrefsBridge.getBoolean("system_ui_lock_screen_unlock_tip"));

@@ -313,9 +313,9 @@ constexpr uint32_t kCacheVersion = 23;
 // The first launcher layout can run before credential-encrypted storage unlocks.
 // Bootstrap must survive a device reboot, not only a process restart after unlock.
 constexpr const char *kCacheDir = "/data/user_de/0/com.miui.home/files";
-constexpr const char *kCachePath = "/data/user_de/0/com.miui.home/files/layout_config_cache.bin";
-constexpr const char *kCacheTmpPath = "/data/user_de/0/com.miui.home/files/layout_config_cache.bin.tmp";
-constexpr const char *kLegacyCachePath = "/data/user/0/com.miui.home/files/layout_config_cache.bin";
+constexpr const char *kCachePath = "/data/user_de/0/com.miui.home/files/hyperceiler_layout_config_cache.bin";
+constexpr const char *kCacheTmpPath = "/data/user_de/0/com.miui.home/files/hyperceiler_layout_config_cache.bin.tmp";
+constexpr const char *kLegacyCachePath = "/data/user/0/com.miui.home/files/hyperceiler_layout_config_cache.bin";
 
 void serialize_config(const Config &config, std::vector<uint8_t> &out) {
     out.clear();

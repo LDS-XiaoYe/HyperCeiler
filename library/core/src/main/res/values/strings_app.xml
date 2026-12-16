@@ -2215,6 +2215,10 @@
     <string name="home_recent_haptic_group_device">Device feedback</string>
     <string name="home_recent_haptic_presets_group">Presets</string>
 
+    <string name="home_hypermax_banner">HyperMax has priority. Open Launcher in Ceiler for setup and switching instructions.</string>
+    <string name="home_hypermax_owner">HyperMax manages the launcher</string>
+    <string name="home_hypermax_guide">Tap to open HyperMax and configure the launcher. Ceiler keeps its launcher preferences and continues to handle other apps.\n\nIn LSPosed, enable Launcher and System Framework for HyperMax. Include System UI and Personal Assistant for Dock effects, gestures, recents and widgets. You can keep both modules scoped.\n\nTo switch back, disable HyperMax, keep Launcher and System Framework enabled for Ceiler, then reboot. Reboot after changing either module or its scope.</string>
+    <string name="home_hypermax_restart">HyperMax is unavailable. Reboot to refresh launcher ownership.</string>
     <string name="home_os4_unadapted_tips">Grayed-out features are not yet adapted and will become available after adaptation.</string>
     <string name="home_restart_launcher">Restart launcher</string>
     <string name="home_restart_zygote">Restart Zygote</string>

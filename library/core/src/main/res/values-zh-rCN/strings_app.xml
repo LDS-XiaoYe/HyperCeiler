@@ -1355,6 +1355,10 @@
     <string name="home_widget_widget_blur_opt">优化小部件背景模糊</string>
     <string name="home_dock">底栏</string>
     <string name="home_animation">动画与效果</string>
+    <string name="home_hypermax_banner">HyperMax 优先管理桌面。进入「系统桌面」查看作用域和切换说明。</string>
+    <string name="home_hypermax_owner">系统桌面由 HyperMax 接管</string>
+    <string name="home_hypermax_guide">点此打开 HyperMax 调整桌面。Ceiler 保留原有桌面配置，其他应用的功能仍可使用。\n\n在 LSPosed 中为 HyperMax 勾选「系统桌面」和「系统框架」。使用底栏玻璃、手势、最近任务或负一屏小部件时，也请勾选「系统界面」和「智能助理」。无需取消 Ceiler 的作用域。\n\n切回 Ceiler 时，停用 HyperMax，确认 Ceiler 已勾选「系统桌面」和「系统框架」，然后重启手机。更改模块或作用域后也请重启手机。</string>
+    <string name="home_hypermax_restart">无法打开 HyperMax，请重启手机刷新桌面接管状态。</string>
     <string name="home_icon_highlight">图标高光</string>
     <string name="home_icon_highlight_disable">关闭图标高光</string>
     <string name="home_icon_highlight_fade">归位高光渐显</string>

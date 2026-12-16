@@ -19,6 +19,8 @@
 
 package com.sevtinge.hyperceiler.libhook.app.SystemUI;
 
+import com.sevtinge.hyperceiler.libhook.rules.home.HyperMaxOwner;
+
 import static com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.Miui.isPad;
 import static com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.isHyperOSVersion;
 import static com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.isMoreSmallVersion;
@@ -138,20 +140,22 @@ public class SystemUIV extends BaseLoad {
 
     @Override
     public void onPackageLoaded() {
+        boolean handleHome = !HyperMaxOwner.inProcess();
+        boolean handleOs4Home = handleHome && isHyperOSVersion(4f);
         initHook(new com.sevtinge.hyperceiler.libhook.rules.home.recent.HomeHideRecentCardsOS4(),
-            isHyperOSVersion(4f));
+            handleOs4Home);
         initHook(new com.sevtinge.hyperceiler.libhook.rules.home.gesture.HomeExtraGesturesOS4(),
-            isHyperOSVersion(4f));
+            handleOs4Home);
         initHook(new com.sevtinge.hyperceiler.libhook.rules.home.gesture.HomeQuickSwitchSystemUIOS4(),
-            isHyperOSVersion(4f));
+            handleOs4Home);
         initHook(new com.sevtinge.hyperceiler.libhook.rules.home.dock.DockGlassRendererSystemUI(),
-            isHyperOSVersion(4f));
+            handleOs4Home);
         MiuiStub.createHook();
         // PluginHelper
         initHook(NewPluginHelperKt.INSTANCE);
         // Actions
-        initHook(new StatusBarActionBootstrap(), PrefsBridge.getBoolean("home_gesture_enable")
-            || com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.isMoreHyperOSVersion(4f));
+        initHook(new StatusBarActionBootstrap(), handleHome && (PrefsBridge.getBoolean("home_gesture_enable")
+            || com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.isMoreHyperOSVersion(4f)));
 
         // 锁屏
         initHook(CustomizeBottomButton.INSTANCE, Keyguard.getLeftButtonType() != 0 && !isMoreSmallVersion(200, 2f));

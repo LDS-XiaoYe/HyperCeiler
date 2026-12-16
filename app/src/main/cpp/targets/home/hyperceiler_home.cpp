@@ -11,6 +11,7 @@
 #include "home_recent_cards_runtime.h"
 #include "home_native_context.h"
 #include "home_native_window_observer.h"
+#include "home_native_window.h"
 #include <dlfcn.h>
 #include <jni.h>
 #include <sys/system_properties.h>
@@ -107,6 +108,18 @@ bool is_launcher_process() {
         const auto size=std::fread(name,1,capacity-1,file);
         std::fclose(file);return size;
     });
+}
+
+// The HYOS launcher has no Java VM. Query the live owner once, before
+// installing any native hooks. Unknown transaction means standalone Ceiler.
+bool hypermax_owns_home() {
+    std::string reason;
+    auto window=home_native_platform::window(reason);
+    if (!window) return false;
+    auto reply=home_native_platform::call(window.get(),0x00484D58,
+        [](AParcel*) { return STATUS_OK; },reason);
+    int32_t version=0;
+    return reply && AParcel_readInt32(reply.get(),&version)==STATUS_OK && version==0x484D5801;
 }
 
 bool native_installation_blocked();
@@ -530,6 +543,10 @@ Java_com_sevtinge_hyperceiler_libhook_rules_home_other_NativeHomeHooksOS4_native
 extern "C" [[gnu::visibility("default")]] [[gnu::used]]
 NativeOnModuleLoaded native_init(const NativeApiEntries *entries) {
     if (entries == nullptr || entries->hook_func == nullptr) return nullptr;
+    if (is_launcher_process() && hypermax_owns_home()) {
+        __android_log_print(ANDROID_LOG_INFO, kLogTag, "Launcher delegated to HyperMax");
+        return nullptr;
+    }
     const auto safety = nhk::home_safe_mode::decision();
     if (safety.blocked) {
         nhk::native_log::writef(nhk::native_log::Level::warn, kLogTag,

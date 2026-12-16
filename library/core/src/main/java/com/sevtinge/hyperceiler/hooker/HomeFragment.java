@@ -35,6 +35,7 @@ import com.sevtinge.hyperceiler.core.R;
 import com.sevtinge.hyperceiler.dashboard.DashboardFragment;
 import com.sevtinge.hyperceiler.libhook.utils.pkg.CheckModifyUtils;
 import com.sevtinge.hyperceiler.prefs.LayoutPreference;
+import com.sevtinge.hyperceiler.libhook.rules.home.HyperMaxOwner;
 
 public class HomeFragment extends DashboardFragment {
 
@@ -127,6 +128,21 @@ public class HomeFragment extends DashboardFragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (isHyperOSVersion(4f)) {
+            var guide = findPreference("home_hypermax_owner");
+            boolean active = HyperMaxOwner.frameworkActive();
+            guide.setVisible(active);
+            guide.setOnPreferenceClickListener(preference -> {
+                Intent launch = new Intent().setClassName("com.hypermax", "com.hypermax.ui.SplashActivity");
+                try {
+                    startActivity(launch);
+                } catch (android.content.ActivityNotFoundException unavailable) {
+                    android.widget.Toast.makeText(requireContext(), R.string.home_hypermax_restart,
+                        android.widget.Toast.LENGTH_LONG).show();
+                }
+                return true;
+            });
+        }
         mFrameworkPrefs = getSharedPreferences();
         if (mFrameworkPrefs != null) mFrameworkPrefs.registerOnSharedPreferenceChangeListener(mFrameworkListener);
         updateRuntimeSupportWarning();

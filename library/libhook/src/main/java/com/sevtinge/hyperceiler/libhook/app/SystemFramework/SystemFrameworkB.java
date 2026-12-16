@@ -18,6 +18,8 @@
  */
 package com.sevtinge.hyperceiler.libhook.app.SystemFramework;
 
+import com.sevtinge.hyperceiler.libhook.rules.home.HyperMaxOwner;
+
 import static com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.Miui.isPad;
 
 import com.hchen.database.HookBase;
@@ -94,6 +96,7 @@ public class SystemFrameworkB extends BaseLoad {
 
     @Override
     public void onPackageLoaded() {
+        boolean handleHome = !HyperMaxOwner.inProcess();
 
 
 
@@ -105,10 +108,10 @@ public class SystemFrameworkB extends BaseLoad {
             com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.isMoreHyperOSVersion(4f));
         // Only the authenticated early unlock epoch remains here after rendering migration.
         initHook(new com.sevtinge.hyperceiler.libhook.rules.home.dock.HomeUnlockTransitionOS4(),
-            com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.isMoreHyperOSVersion(4f));
+            handleHome && com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.isMoreHyperOSVersion(4f));
         // Legacy renderer remains available until native backend handoff is verified.
         initHook(new com.sevtinge.hyperceiler.libhook.rules.home.dock.HomeDockWindow(),
-            com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.isMoreHyperOSVersion(4f));
+            handleHome && com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.isMoreHyperOSVersion(4f));
         // 核心破解
         initHook(BypassSignCheckForT.INSTANCE,
             (PrefsBridge.getBoolean("system_framework_core_patch_auth_creak") || PrefsBridge.getBoolean("system_framework_core_patch_disable_integrity"))
@@ -120,8 +123,8 @@ public class SystemFrameworkB extends BaseLoad {
         initHook(new DisablePersistent(), PrefsBridge.getBoolean("system_framework_disable_persistent"));
 
         // 手势初始化
-        initHook(new ModulePackageTrust(), PrefsBridge.getBoolean("home_gesture_enable"));
-        initHook(new GlobalActionBootstrap(), PrefsBridge.getBoolean("home_gesture_enable"));
+        initHook(new ModulePackageTrust(), handleHome && PrefsBridge.getBoolean("home_gesture_enable"));
+        initHook(new GlobalActionBootstrap(), handleHome && PrefsBridge.getBoolean("home_gesture_enable"));
 
         // 修复 A16 移植包开启核心破解后掉指纹，仅作备选项
         initHook(DisableRemoveFingerprintSensorConfig.INSTANCE, PrefsBridge.getBoolean("system_framework_core_patch_unloss_fingerprint"));
@@ -185,7 +188,7 @@ public class SystemFrameworkB extends BaseLoad {
         initHook(new BypassForceDownloadui(), PrefsBridge.getBoolean("system_framework_bypass_force_downloadui"));
         initHook(GMSDozeFixFramework.INSTANCE, PrefsBridge.getBoolean("powerkeeper_gms_doze_fix"));
         initHook(new NativeFilePicker(), PrefsBridge.getBoolean("system_framework_native_file_picker"));
-        initHook(new DisablePrestartFramework(), PrefsBridge.getBoolean("home_other_disable_prestart"));
+        initHook(new DisablePrestartFramework(), handleHome && PrefsBridge.getBoolean("home_other_disable_prestart"));
 
         // 清理菜单
         initHook(new CleanShareMenu(), PrefsBridge.getBoolean("system_framework_clean_share_menu"));
