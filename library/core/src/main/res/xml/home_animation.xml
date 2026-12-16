@@ -50,4 +50,32 @@
 
     </PreferenceCategory>
 
+    <PreferenceCategory
+        android:key="home_icon_highlight_category"
+        android:title="@string/home_icon_highlight">
+        <SwitchPreference
+            android:defaultValue="false"
+            android:disableDependentsState="true"
+            android:key="prefs_key_home_icon_highlight_disable"
+            android:title="@string/home_icon_highlight_disable" />
+
+        <SwitchPreference
+            android:defaultValue="false"
+            android:dependency="prefs_key_home_icon_highlight_disable"
+            android:key="prefs_key_home_icon_highlight_fade"
+            android:summary="@string/home_icon_highlight_fade_desc"
+            android:title="@string/home_icon_highlight_fade" />
+
+        <SeekBarPreferenceCompat
+            android:dependency="prefs_key_home_icon_highlight_fade"
+            android:key="prefs_key_home_icon_highlight_duration"
+            android:title="@string/home_icon_highlight_duration"
+            app:defaultValue="400"
+            app:format="%s ms"
+            app:maxValue="1000"
+            app:minValue="100"
+            app:showSeekBarValue="true"
+            app:stepValue="50" />
+    </PreferenceCategory>
+
 </PreferenceScreen>

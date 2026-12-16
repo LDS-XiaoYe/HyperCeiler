@@ -1405,6 +1405,11 @@
     <string name="home_widget_widget_blur_opt">Optimize widget blur</string>
     <string name="home_dock">Dock</string>
     <string name="home_animation">Animation &amp; effects</string>
+    <string name="home_icon_highlight">Icon highlights</string>
+    <string name="home_icon_highlight_disable">Disable icon highlights</string>
+    <string name="home_icon_highlight_fade">Fade in highlights on return</string>
+    <string name="home_icon_highlight_duration">Highlight fade duration</string>
+    <string name="home_icon_highlight_fade_desc">Gradually restore the icon highlight when closing an app</string>
     <string name="home_animation_open_category">App open &amp; close animations</string>
     <string name="home_animation_open_rate_enable">Custom duration</string>
     <string name="home_animation_open_rate_enable_desc">Override the duration of app open/close transitions</string>

@@ -3106,3 +3106,54 @@ hc_folder_closed_size_entry:
     adrp x16, hc_folder_closed_size_original
     ldr x16, [x16, :lo12:hc_folder_closed_size_original]
     br x16
+
+// These two leaf hooks only use the Dart scratch registers. Mode 1 wins
+// over mode 2 when both preferences are present.
+.macro bloom_hit counter
+#ifndef NDEBUG
+    adrp x16, \counter
+    ldr x17, [x16, :lo12:\counter]
+    add x17, x17, #1
+    str x17, [x16, :lo12:\counter]
+#endif
+.endm
+.globl hc_bloom_gate_entry
+.p2align 4
+hc_bloom_gate_entry:
+    adrp x16, hc_bloom_mode
+    add x16, x16, :lo12:hc_bloom_mode
+    ldarb w16, [x16]
+    tbz w16, #0, 1f
+    bloom_hit hc_bloom_gate_hits
+    add x0, x22, #0x30 // Dart false, verified against the original gate.
+    ret
+1:
+    adrp x16, hc_bloom_gate_original
+    ldr x16, [x16, :lo12:hc_bloom_gate_original]
+    br x16
+
+// Slow only Value instances using the dedicated bloom ease. Read the
+// current isolate table each frame so no Dart object survives a moving GC.
+// x2 and d2 are overwritten by the verified original instructions.
+.globl hc_bloom_update_entry
+.p2align 4
+hc_bloom_update_entry:
+    adrp x16, hc_bloom_mode
+    add x16, x16, :lo12:hc_bloom_mode
+    ldarb w16, [x16]
+    tbz w16, #1, 1f
+    dynamic_load x2, x26, hc_bloom_thread_table
+    dynamic_load x2, x2, hc_bloom_ease_slot
+    dynamic_offset hc_bloom_ease_field
+    ldur x16, [x29, #-16]
+    ldr w16, [x16, x17]
+    eor w16, w16, w2
+    cbnz w16, 1f
+    bloom_hit hc_bloom_update_hits
+    adrp x16, hc_bloom_rate_bits
+    ldr d2, [x16, :lo12:hc_bloom_rate_bits]
+    fmul d0, d0, d2
+1:
+    adrp x16, hc_bloom_update_original
+    ldr x16, [x16, :lo12:hc_bloom_update_original]
+    br x16

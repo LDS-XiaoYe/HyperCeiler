@@ -7,6 +7,7 @@ public final class HomeOS4EntryVisibility {
     private HomeOS4EntryVisibility() {}
 
     public static boolean isHidden(int xml, String key, boolean xmlHidden, boolean os4) {
+        if (!os4 && key != null && key.startsWith("prefs_key_home_icon_highlight_")) return true;
         if (!os4 || key == null) return xmlHidden;
         if (xml == R.xml.home_title_new) {
             if ("prefs_key_home_title_icon_size_enable".equals(key)

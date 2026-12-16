@@ -110,6 +110,11 @@ endif()
 
 target_include_directories(HyperCeilerNative PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
+# The launcher scans the Dart image during startup. Keep debug symbols,
+# but avoid running its instruction inventory loops at -O0 on the phone.
+set_property(SOURCE targets/home/home_layout_hooks.cpp APPEND PROPERTY
+    COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O1>")
+
 target_compile_features(HyperCeilerNative PRIVATE cxx_std_20)
 target_compile_options(HyperCeilerNative PRIVATE
     -Wall

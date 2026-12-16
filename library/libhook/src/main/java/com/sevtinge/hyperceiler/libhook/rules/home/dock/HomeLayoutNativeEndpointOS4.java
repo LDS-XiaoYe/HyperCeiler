@@ -59,6 +59,10 @@ public final class HomeLayoutNativeEndpointOS4 {
     private static final long SHORTCUT_MENU_POLICY = 4;
     private static final long SHARE_APK_POLICY = 8;
     private static final long FREEFORM_SHORTCUT_POLICY = 16;
+    private static final long ICON_HIGHLIGHT_DISABLE = 32;
+    private static final long ICON_HIGHLIGHT_FADE = 64;
+    private static final int FADE_MS_SHIFT = 8;
+    private static final long FADE_MS_MASK = 0x3ffL << FADE_MS_SHIFT;
     private static final long SHORTCUT_ACTION_POLICIES = SHARE_APK_POLICY | FREEFORM_SHORTCUT_POLICY;
     private static final String DESCRIPTOR = "android.view.IWindowManager";
     /**
@@ -228,6 +232,9 @@ public final class HomeLayoutNativeEndpointOS4 {
             ? segment.substring("prefs_key_".length()) : segment;
         if (key.equals("pref") || key.startsWith("home_recent_card_haptic")
             || key.equals("home_recent_card_close_haptic")
+            || HomeLayoutPrefsSnapshot.ICON_HIGHLIGHT_DISABLE.equals(key)
+            || HomeLayoutPrefsSnapshot.ICON_HIGHLIGHT_FADE.equals(key)
+            || HomeLayoutPrefsSnapshot.ICON_HIGHLIGHT_DURATION.equals(key)
             || HomeLayoutPrefsSnapshot.DISMISS_KEY.equals(key)
             || HomeLayoutPrefsSnapshot.FREEFORM_SHORTCUT_KEY.equals(key)
             || HomeLayoutPrefsSnapshot.SHARE_APK_KEY.equals(key)
@@ -601,7 +608,10 @@ public final class HomeLayoutNativeEndpointOS4 {
             final String colorKey = HomeLayoutPrefsSnapshot.TITLE_COLOR_OVERRIDE_KEY;
             int colorOverride = extras.getInt(colorKey, -1);
             if (colorOverride == 0 || colorOverride == 1) values.put(colorKey, colorOverride);
-            for (String key : new String[] {HomeLayoutPrefsSnapshot.SHORTCUT_MENU_KEY,
+            String durationKey = HomeLayoutPrefsSnapshot.ICON_HIGHLIGHT_DURATION;
+            values.put(durationKey, extras.getInt(durationKey, 400));
+            for (String key : new String[] {HomeLayoutPrefsSnapshot.ICON_HIGHLIGHT_DISABLE,
+                    HomeLayoutPrefsSnapshot.ICON_HIGHLIGHT_FADE, HomeLayoutPrefsSnapshot.SHORTCUT_MENU_KEY,
                     HomeLayoutPrefsSnapshot.SHARE_APK_KEY, HomeLayoutPrefsSnapshot.FREEFORM_SHORTCUT_KEY}) {
                 if (extras.getInt(key, 0) == 1) values.put(key, 1);
             }
@@ -1031,7 +1041,8 @@ public final class HomeLayoutNativeEndpointOS4 {
                 return denied("title size out of range");
             }
             if (read.dockHorizontalDelta() < -20 || read.dockHorizontalDelta() > 80) return denied("dock horizontal margin out of range");
-            if ((read.policies() & ~(3L | SHORTCUT_MENU_POLICY | SHORTCUT_ACTION_POLICIES)) != 0) return denied("unsupported layout policy bits");
+            if ((read.policies() & ~(3L | SHORTCUT_MENU_POLICY | SHORTCUT_ACTION_POLICIES
+                | ICON_HIGHLIGHT_DISABLE | ICON_HIGHLIGHT_FADE | FADE_MS_MASK)) != 0) return denied("unsupported layout policy bits");
             final Snapshot accepted = new Snapshot(ACK, read.gridEnabled(), read.cellX(), read.cellY(),
             read.knobEnabled(), read.knobDeltaDp(), read.tweaks(), read.title(), read.customTitles(),
             read.widgetAllowMove(), read.folder().clone(), read.backGesture().clone(), read.folderAutoClose(), read.objectScales().clone(), read.dockShowTitle(), read.recent, read.drawerHideSearch(), read.policies(), read.dockHorizontalDelta(), read.infiniteScroll(), read.titleForceWhite());
@@ -1108,6 +1119,8 @@ public final class HomeLayoutNativeEndpointOS4 {
     }
 
     private static Snapshot decodeLayout(java.util.Map<String, Object> values) {
+        int fadeMs = readInt(values, HomeLayoutPrefsSnapshot.ICON_HIGHLIGHT_DURATION, 400);
+        if (fadeMs < 100 || fadeMs > 1000) fadeMs = 400;
         boolean gridEnabled = readBoolean(values, "home_layout_unlock_grids_new", false);
         int cellX = readInt(values, "home_layout_unlock_grids_cell_x", 4);
         int cellY = readInt(values, "home_layout_unlock_grids_cell_y", 6);
@@ -1139,6 +1152,8 @@ public final class HomeLayoutNativeEndpointOS4 {
                 boundedBack(readInt(values, "home_navigation_back_area_width", 100), 100, 400, 100)}, readBoolean(values, "home_folder_auto_close", false), readObjectScales(values),
             readBoolean(values, "home_dock_icon_title", false), readRecent(values), readBoolean(values, "home_drawer_hide_search", false),
             (readBoolean(values, "home_title_hide_report_text", false) ? 1L : 0L)
+                | (readBoolean(values, HomeLayoutPrefsSnapshot.ICON_HIGHLIGHT_DISABLE, false) ? ICON_HIGHLIGHT_DISABLE : 0L)
+                | (readBoolean(values, HomeLayoutPrefsSnapshot.ICON_HIGHLIGHT_FADE, false) ? ICON_HIGHLIGHT_FADE | ((long) fadeMs << FADE_MS_SHIFT) : 0L)
                 | (readBoolean(values, HomeLayoutPrefsSnapshot.DISMISS_KEY, false) ? 2L : 0L)
                 | (readBoolean(values, HomeLayoutPrefsSnapshot.SHORTCUT_MENU_KEY, false) ? SHORTCUT_MENU_POLICY : 0L)
                 | (readBoolean(values, HomeLayoutPrefsSnapshot.SHARE_APK_KEY, false) ? SHARE_APK_POLICY : 0L)

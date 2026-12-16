@@ -8,6 +8,8 @@
  */
 package com.sevtinge.hyperceiler.hooker.home;
 
+import static com.sevtinge.hyperceiler.libhook.utils.api.DeviceHelper.System.isHyperOSVersion;
+
 import com.sevtinge.hyperceiler.core.R;
 import com.sevtinge.hyperceiler.dashboard.DashboardFragment;
 
@@ -16,5 +18,10 @@ public class HomeAnimationSettings extends DashboardFragment {
     @Override
     public int getPreferenceScreenResId() {
         return R.xml.home_animation;
+    }
+
+    @Override
+    public void initPrefs() {
+        findPreference("home_icon_highlight_category").setVisible(isHyperOSVersion(4f));
     }
 }

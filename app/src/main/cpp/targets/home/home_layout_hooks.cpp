@@ -11,6 +11,7 @@ extern "C" void hc_home_diagnostic_sample();
 #include "home_folder_preview_return.h"
 #include "home_folder_preview_return_state.h"
 #include "home_animation_feature_resolver.h"
+#include "home_icon_bloom.h"
 #include "home_widget_feature_resolver.h"
 #include "home_title_feature_resolver.h"
 #include "home_title_text_site.h"
@@ -485,6 +486,16 @@ void *hc_layout_magic_original = nullptr;
 uint8_t hc_layout_magic_enabled = 0;
 uint64_t hc_layout_magic_bits = 0;
 void hc_layout_magic_entry();
+void hc_bloom_gate_entry();
+void hc_bloom_update_entry();
+void *hc_bloom_gate_original = nullptr;
+void *hc_bloom_update_original = nullptr;
+uint64_t hc_bloom_thread_table = 0, hc_bloom_ease_slot = 0, hc_bloom_ease_field = 0;
+uint8_t hc_bloom_mode = 0;
+uint64_t hc_bloom_rate_bits = 0;
+#ifndef NDEBUG
+uint64_t hc_bloom_gate_hits = 0, hc_bloom_update_hits = 0;
+#endif
 /* Called by both trampolines before they return, so the caller reads already-adjusted fields.
    `caller` is the Dart return address, recorded so the calibration can see which functions run. */
 void hc_layout_apply_now(uint64_t config, uintptr_t caller);
@@ -607,7 +618,9 @@ constexpr size_t kShareApkClickSlot = kFreeformShortcutSlot + 1;
 constexpr size_t kFreeformShortcutClickSlot = kShareApkClickSlot + 1;
 constexpr size_t kFolderClosedSizeSlot = kFreeformShortcutClickSlot + 1;
 constexpr size_t kFolderLandingSlot = kFolderClosedSizeSlot + 1;
-constexpr size_t kSlotCount = kFolderLandingSlot + 1;
+constexpr size_t kBloomGateSlot = kFolderLandingSlot + 1;
+constexpr size_t kBloomUpdateSlot = kBloomGateSlot + 1;
+constexpr size_t kSlotCount = kBloomUpdateSlot + 1;
 using Slot = nhk::InlineSlot<kPatchWords>;
 using Words = nhk::SlotWords<kPatchWords>;
 /* The companion slot's payload, declared here because `Words` only exists from this line down. */
@@ -871,6 +884,16 @@ void sync_title_config(const home_layout::Config &config) {
             config.object_scales[0].enabled,config.object_scales[0].percent,
             config.object_scales[1].enabled,config.object_scales[1].percent,
             config.object_scales[2].enabled,config.object_scales[2].percent);
+    const uint8_t bloom = config.policies & home_layout::kDisableIconHighlight ? 1
+        : config.policies & home_layout::kFadeIconHighlight ? 2 : 0;
+    if (bloom==2) {
+        // The native ease uses a nominal 100 ms time base.
+        const double rate=100.0/home_layout::highlight_duration_ms(config.policies);
+        uint64_t bits;
+        std::memcpy(&bits,&rate,sizeof(bits));
+        __atomic_store_n(&hc_bloom_rate_bits,bits,__ATOMIC_RELEASE);
+    }
+    __atomic_store_n(&hc_bloom_mode,bloom,__ATOMIC_RELEASE);
     g_report_requested.store((config.policies&home_layout::kHideReportPolicy)!=0,std::memory_order_release);
     sync_shortcut_menu_config(config);
     if(g_infinite_requested.exchange(config.infinite_scroll,std::memory_order_acq_rel)!=config.infinite_scroll)
@@ -1553,6 +1576,7 @@ struct DartLibrary {
 
 std::optional<DartLibrary> g_dart;
 struct RuntimeFeatures {
+    home_layout::features::IconBloom bloom;
     std::optional<home_layout::features::CapacityFeature> capacity;
     std::optional<home_layout::features::FolderClosedSize> closed_size;
     std::optional<home_layout::features::ReportFeature> report;
@@ -1669,6 +1693,8 @@ const char* diagnostic_feature(size_t slot) {
     }
     if(slot==kPrestartSlot)return "禁止应用预加载";
     if(slot>=kDrawerSearchSlot&&slot<kDrawerSearchSlot+2)return "隐藏抽屉搜索框";
+    if(slot==kBloomGateSlot)return "关闭图标高光";
+    if(slot==kBloomUpdateSlot)return "归位高光渐显";
     if(slot==kReportSlot)return "隐藏桌面信息上报提示";
     if(slot==kShortcutManagementSlot)return "桌面快捷方式管理";
     if (slot == kShortcutMenuSlot) return "桌面快捷菜单数量";
@@ -1895,6 +1921,8 @@ bool ensure_runtime_features() {
             ||g_knobs[3].requested.load(std::memory_order_relaxed)
             ||g_knobs[4].requested.load(std::memory_order_relaxed))
             g_runtime_features.geometry=home_layout::features::grid_geometry_feature(*code);
+        if (__atomic_load_n(&hc_bloom_mode,__ATOMIC_ACQUIRE))
+            g_runtime_features.bloom=home_layout::features::icon_bloom(*code);
         g_first_render_features_scanned=true;
         __android_log_print(ANDROID_LOG_INFO,kTag,"first-render executable discovery icon=%d desktop=%d margin=%d drawer=%d folders=%d widget=%d columns=%d autofit=%d workspace=%d; no private-symbol lookup or IPC",
             bool(g_runtime_features.icon),bool(g_runtime_features.desktop),bool(g_runtime_features.dock_margin),bool(g_runtime_features.drawer),
@@ -1952,6 +1980,8 @@ bool ensure_runtime_features() {
     }
     found.ratio=home_layout::features::animation_ratio_feature(*code);
     found.magic=home_layout::features::animation_magic_feature(*code);
+    found.bloom=g_runtime_features.bloom.enabled ? g_runtime_features.bloom
+                                                 : home_layout::features::icon_bloom(*code);
     found.widget=home_layout::features::widget_scale_feature(*code);
     found.dock_title=home_layout::features::dock_title_feature(*code);
     if(found.icon&&found.dock_title)found.custom_title=home_layout::features::custom_title_feature(*code,*found.icon,*found.dock_title);
@@ -5612,9 +5642,31 @@ bool bind_recent() {
     return true;
 }
 
+void bind_icon_bloom() {
+    const auto mode=__atomic_load_n(&hc_bloom_mode,__ATOMIC_ACQUIRE);
+    if (!mode) return;
+    const bool hide=mode==1;
+    auto& slot=g_slots[hide?kBloomGateSlot:kBloomUpdateSlot];
+    if (slot.address || !ensure_runtime_features()) return;
+    const auto& bloom=g_runtime_features.bloom;
+    const uint32_t va=hide?bloom.enabled:bloom.update;
+    uintptr_t address=0;
+    nhk::CodeSource source{};
+    Words words{};
+    if (!va || !bind_dart_target(va,address,source,words)) return;
+    if (!hide) {
+        hc_bloom_thread_table=bloom.thread_table;
+        hc_bloom_ease_slot=bloom.ease_slot;
+        hc_bloom_ease_field=bloom.ease_field;
+    }
+    slot={address, reinterpret_cast<void*>(hide?hc_bloom_gate_entry:hc_bloom_update_entry),
+          hide?&hc_bloom_gate_original:&hc_bloom_update_original,source,words};
+}
+
 size_t arm_hooks(std::vector<size_t> &order) {
     if(hc_recents_haptic_changed())g_aux_bind_retry.reset();
     if(g_aux_bind_retry.due(monotonic_ms())) {
+        bind_icon_bloom();
         (void)bind_report();
         (void)bind_shortcut_management();
         (void)bind_recents_haptic();
@@ -6235,7 +6287,8 @@ void *worker(void *) {
      */
     const bool any_tweak = config.tweaks.folder_enabled || config.tweaks.pad_enabled
         || config.tweaks.fold_enabled || scale_requested
-        || config.recent.requested() || (config.policies&home_layout::kDismissAnimationPolicy) || config.drawer_hide_search || config.dock_horizontal!=0 || config.infinite_scroll
+        || config.recent.requested() || (config.policies&(home_layout::kDismissAnimationPolicy|home_layout::kIconHighlightPolicies))
+        || config.drawer_hide_search || config.dock_horizontal!=0 || config.infinite_scroll
         || shortcut_actions_requested(config)
         || hyperceiler_home_prestart_disabled() || hc_recents_haptic_enabled()
         || config.tweaks.recents_hide_clear || config.tweaks.recents_no_clear
@@ -6957,6 +7010,12 @@ void *worker(void *) {
                     g_shortcuts_ready.load(std::memory_order_acquire),
                     static_cast<unsigned long long>(g_shortcuts_hits.load(std::memory_order_relaxed)),
                     static_cast<unsigned long long>(g_shortcuts_applied.load(std::memory_order_relaxed)));
+#ifndef NDEBUG
+            if (auto mode=__atomic_load_n(&hc_bloom_mode,__ATOMIC_ACQUIRE))
+                __android_log_print(ANDROID_LOG_INFO,kTag,"icon bloom mode=%u gate=%llu updates=%llu",
+                    unsigned(mode), (unsigned long long)__atomic_load_n(&hc_bloom_gate_hits,__ATOMIC_RELAXED),
+                    (unsigned long long)__atomic_load_n(&hc_bloom_update_hits,__ATOMIC_RELAXED));
+#endif
             if(g_report_requested.load(std::memory_order_acquire)||g_report_hits.load(std::memory_order_relaxed))
                 __android_log_print(ANDROID_LOG_INFO,kTag,"report hiding runtime requested=%d ready=%d hits=%llu applied=%llu",
                     g_report_requested.load(std::memory_order_acquire),g_report_ready.load(std::memory_order_acquire),
@@ -8350,6 +8409,10 @@ bool adopt_layout_state() {
     g_report_requested.store(false,std::memory_order_release);g_report_ready.store(false,std::memory_order_release);
     g_report_bind_failure.store(0,std::memory_order_relaxed);
     g_report_hits.store(0,std::memory_order_relaxed);g_report_applied.store(0,std::memory_order_relaxed);
+    __atomic_store_n(&hc_bloom_mode,uint8_t{0},__ATOMIC_RELEASE);
+    hc_bloom_gate_original=nullptr;
+    hc_bloom_update_original=nullptr;
+    hc_bloom_thread_table=hc_bloom_ease_slot=hc_bloom_ease_field=0;
     hc_report_original=nullptr;
     g_shortcuts_ready.store(false,std::memory_order_release);
     g_shortcuts_bind_failure.store(0,std::memory_order_relaxed);
@@ -8649,6 +8712,9 @@ void prime_home_layout_first_render_locked() {
     // only on the worker leaves a correctly configured but already-built stock
     // grid unchanged. Include the persistence guards in this same early bank.
     if(config.grid_enabled){(void)bind_dart_columns();(void)bind_grid_autofit();}
+    // Reuse the first-render inventory and slot transaction so the first
+    // return animation need not wait for unrelated worker-side discovery.
+    bind_icon_bloom();
     bind_indicator_first_render();
     const bool workspace_requested=config.knobs[2].enabled||config.knobs[3].enabled||config.knobs[4].enabled;
     if(workspace_requested)bind_workspace_geometry_first_render();

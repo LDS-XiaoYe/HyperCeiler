@@ -17,6 +17,9 @@ public final class HomeLayoutPrefsSnapshot {
     public static final String RECENT_TEXT_KEY = "home_recent_hide_text";
     public static final String RECENT_HEADER_VERSION = "hc_recent_header_version";
     public static final String RECENT_HEADER_FLAGS = "hc_recent_header_flags";
+    public static final String ICON_HIGHLIGHT_DISABLE = "home_icon_highlight_disable";
+    public static final String ICON_HIGHLIGHT_DURATION = "home_icon_highlight_duration";
+    public static final String ICON_HIGHLIGHT_FADE = "home_icon_highlight_fade";
     public static final String DISMISS_KEY = "home_recent_modify_animation";
     public static final String DISMISS_VERSION = "hc_recent_dismiss_version";
     public static final String INFINITE_KEY = "home_other_infinite_scroll";
@@ -188,6 +191,12 @@ public final class HomeLayoutPrefsSnapshot {
             if (hideBar != null && !(hideBar instanceof Boolean)) return null;
             Bundle extras = new Bundle();
             if (hapticProfile >= 0) extras.putInt(HAPTIC_PROFILE_V1, hapticProfile);
+            if (values.get("prefs_key_" + ICON_HIGHLIGHT_DURATION) instanceof Integer duration) {
+                extras.putInt(ICON_HIGHLIGHT_DURATION, duration);
+            }
+            for (String key : new String[] {ICON_HIGHLIGHT_DISABLE, ICON_HIGHLIGHT_FADE}) {
+                if (Boolean.TRUE.equals(values.get("prefs_key_" + key))) extras.putInt(key, 1);
+            }
             Object freeform = values.get("prefs_key_" + FREEFORM_SHORTCUT_KEY);
             if (freeform instanceof Boolean enabled) extras.putInt(FREEFORM_SHORTCUT_KEY, enabled ? 1 : 0);
             Object shareApk = values.get("prefs_key_" + SHARE_APK_KEY);

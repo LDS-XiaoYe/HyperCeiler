@@ -9,7 +9,16 @@ constexpr uint64_t kShortcutMenuPolicy=4;
 constexpr uint64_t kShareApkPolicy=8;
 constexpr uint64_t kFreeformShortcutPolicy=16;
 constexpr uint64_t kShortcutActionPolicies=kShareApkPolicy|kFreeformShortcutPolicy;
-constexpr uint64_t kSupportedPolicies=kHideReportPolicy|kDismissAnimationPolicy;
+constexpr uint64_t kDisableIconHighlight=32;
+constexpr uint64_t kFadeIconHighlight=64;
+constexpr uint64_t kIconHighlightPolicies=kDisableIconHighlight|kFadeIconHighlight;
+constexpr unsigned kFadeMsShift=8;
+constexpr uint64_t kFadeMsMask=0x3ffULL<<kFadeMsShift;
+constexpr uint64_t kSupportedPolicies=kHideReportPolicy|kDismissAnimationPolicy|kIconHighlightPolicies|kFadeMsMask;
+inline unsigned highlight_duration_ms(uint64_t policies) {
+    const unsigned ms=(policies&kFadeMsMask)>>kFadeMsShift;
+    return ms>=100 && ms<=1000 ? ms : 400;
+}
 template<class Read> bool read_policy_config(Read read,uint64_t& flags,bool optional=true,bool* present=nullptr) {
     flags=0;if(present)*present=false;int32_t magic=0,count=0,lo=0,hi=0;
     if(!read(magic))return optional;
