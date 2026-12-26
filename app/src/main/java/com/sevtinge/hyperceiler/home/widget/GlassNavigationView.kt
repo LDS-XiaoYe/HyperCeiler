@@ -275,9 +275,9 @@ class GlassNavigationView(context: Context) : FrameLayout(context) {
                     (pagerOrigin[1] - origin[1]).toFloat(),
                 )
                 if (native.clipRect(0, 0, pager.width, pager.height)) {
-                    // Calling draw directly bypasses the parent transform for the pager viewport.
+                    // Child drawing expects the viewport's scroll translation.
                     native.translate(-pager.scrollX.toFloat(), -pager.scrollY.toFloat())
-                    pager.draw(native)
+                    if (pager is HomeViewPage2) pager.drawPageBackdrop(native) else pager.draw(native)
                 }
             } finally {
                 native.restoreToCount(checkpoint)

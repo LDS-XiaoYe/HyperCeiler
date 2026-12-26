@@ -1,6 +1,7 @@
 package com.sevtinge.hyperceiler.home.widget;
 
 import android.content.Context;
+import android.graphics.Canvas;
 import android.util.AttributeSet;
 
 import androidx.annotation.NonNull;
@@ -13,6 +14,11 @@ public class HomeViewPage2 extends ViewPager {
 
     private long contentRevision;
     private long layoutRevision;
+
+    void drawPageBackdrop(Canvas canvas) {
+        // ViewPagerCompat.draw() also applies EdgeEffect stretch to the recording node.
+        dispatchDraw(canvas);
+    }
 
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
