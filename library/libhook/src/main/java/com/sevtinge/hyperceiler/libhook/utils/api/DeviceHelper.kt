@@ -261,6 +261,7 @@ object DeviceHelper {
 
                 // 部分功能未适配
                 VersionInfo(37, 3.0f, 4.0f, SUPPORT_PARTIAL),
+                VersionInfo(37, 3.0f, 4.1f, SUPPORT_PARTIAL),
 
                 // 未适配
                 VersionInfo(36, 2.0f, 2.2f, SUPPORT_NOT)
